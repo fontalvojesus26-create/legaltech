@@ -59,7 +59,7 @@ test('correo: un rechazo del servidor no envía nada',async()=>{
 });
 
 test('migración v0.46: worker solo para servidor con llave de Vault y sin datos del proceso en el correo',async()=>{
- const sql=await readFile(new URL('../db/proposals/046_v046_email_digest_PENDIENTE.sql',import.meta.url),'utf8');
+ const sql=await readFile(new URL('../supabase/migrations/20261128234507_legaltech_v046_email_digest.sql',import.meta.url),'utf8');
  assert.ok(sql.includes("coalesce(auth.jwt()->>'role','')<>'service_role'"));
  assert.match(sql,/vault\.decrypted_secrets/);
  assert.match(sql,/UNIQUE\(user_id,sent_on\)/);

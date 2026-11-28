@@ -2,7 +2,6 @@
 -- El correo sale por un proveedor externo, así que solo lleva CONTEO de pendientes
 -- y una invitación a entrar al portal: nunca títulos de procesos, partes ni fechas
 -- concretas. El detalle sigue exigiendo las dos capas y MFA.
-BEGIN;
 
 CREATE TABLE lt_private.lt47_digest_key(
  singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),secret_id uuid NOT NULL
@@ -99,4 +98,3 @@ REVOKE ALL ON FUNCTION lt_private.lt47_dispatch()FROM PUBLIC,anon,authenticated,
 
 -- 12:00 UTC = 7:00 a. m. en Bogotá.
 SELECT cron.schedule('777-legaltech-email-digest','0 12 * * *',$$SELECT lt_private.lt47_dispatch()$$);
-COMMIT;
