@@ -1,0 +1,6 @@
+{
+  "tesseract.js": "7.0.0",
+  "tesseract.js-core": "7.0.0",
+  "pdfjs-dist": "5.6.205",
+  "spa.traineddata_sha256": "0062377729b81cc268b1822f09eb1c08c09f3f7f1c6b422540b51555a7eeea70"
+}

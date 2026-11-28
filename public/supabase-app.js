@@ -1,0 +1,196 @@
+import {mountReviewQueue}from '/review-queue-ui.js';
+import {mountOperations}from '/operations-ui.js';
+import {mountProcessQuality}from '/quality-ui.js';
+import {mountTeamAccess}from '/team-access-ui.js';
+import {mountOfficeWorkspace}from '/office-ui.js';
+import {mountTimeTracking}from '/times-ui.js';
+import {mountAlertCenter}from '/alerts-ui.js';
+import {mountTermCalculator}from '/term-ui.js';
+import {mountClientLinks}from '/links-ui.js';
+import {mountDocumentFlow} from '/document-ui.js';
+import {mountMarketing} from '/marketing-ui.js';
+import {mountCaseAssistant} from '/assistant-ui.js';
+import {mountWritingWorkshop}from '/writing-ui.js';
+import {mountAccessReport}from '/access-ui.js';
+import {mountCaseChat}from '/chat-ui.js';
+import {mountWorkspaceShell}from '/shell-ui.js';
+import {mountClientAccounts}from '/accounts-ui.js';
+import {requirePortalAccess}from '/portal-access.mjs';
+import {canOpenWorkspaceView} from '/workspace-access.mjs';
+import {mountAgenda} from '/agenda-ui.js';
+import {mountTasks} from '/task-ui.js';
+import {mountImportedProcesses} from '/import-ui.js';
+import {mountLegalLibrary} from '/legal-ui.js';
+import { createRemoteClient } from '/remote-client.mjs';
+import {buildDeadlineBoard, todayBogota} from '/deadline-board.mjs';
+const $=id=>document.getElementById(id);
+const state={client:null,staff:null,access:null,cases:[],clients:[],staffList:[]};
+let noticeTimer;const notice=(txt,error=false)=>{const node=$('notice');clearTimeout(noticeTimer);node.className=error?'error':'success';node.textContent=txt;if(!error)noticeTimer=setTimeout(()=>{node.textContent='';node.className='';},8000);};
+const reviewQueue=mountReviewQueue({getContext:()=>state,notice,onOpenCase:(caseId,documentId)=>{openView('import',true);imported.openCase(caseId,documentId);}});
+const operations=mountOperations({getContext:()=>state,notice,onOpenCase:caseId=>{openView('quality',true);quality.openCase(caseId);},onOpenArchive:caseId=>{openView('import',true);imported.openCase(caseId);}});
+const quality=mountProcessQuality({getContext:()=>state,notice,onOpenArchive:caseId=>{openView('import',true);imported.openCase(caseId);}});
+const teamAccess=mountTeamAccess({getContext:()=>state,notice});
+const officeWorkspace=mountOfficeWorkspace({getContext:()=>state,notice});
+const timeTracking=mountTimeTracking({getContext:()=>state,notice});
+const documentFlow=mountDocumentFlow({getContext:()=>state,notice});
+const marketing=mountMarketing({getContext:()=>state,notice});
+const writer=mountWritingWorkshop({getContext:()=>state,notice});
+const accessReport=mountAccessReport({getContext:()=>state,notice});
+const chat=mountCaseChat({getContext:()=>state,notice});
+const termCalculator=mountTermCalculator({getContext:()=>state,notice,onApproved:async id=>{$('deadline-case').value=id;await Promise.all([renderDeadlines(),renderGlobalDeadlineBoard()]);agenda.open();}});
+const alertCenter=mountAlertCenter({getContext:()=>state,notice,onOpen:async target=>{if(!state.cases.some(c=>c.id===target.caseId))await refresh();if(!state.cases.some(c=>c.id===target.caseId))throw Error('El expediente ya no está disponible para tu cuenta.');if(target.watchId){notice('Este aviso pertenece al piloto judicial retirado. Consulta el expediente y la fuente oficial.',true);return;}else if(target.proposalId){openView('terms',true);termCalculator.openProposal(target.proposalId);}else if(target.taskId){openView('tasks',true);tasks.openTask(target.taskId);}else{openView('terms');$('deadline-case').value=target.caseId;await renderDeadlines();$('deadline-list').scrollIntoView({behavior:'smooth',block:'start'});}}});
+const links=mountClientLinks({getContext:()=>state,notice});
+const accounts=mountClientAccounts({getContext:()=>state,notice});
+const assistant=mountCaseAssistant({getContext:()=>state,notice,
+ onUseSource:args=>{if(writer.fromSource(args))openView('writing',true);},
+ onOpenArchive:id=>{if(documentFlow.openCase(id))openView('document-flow',true);},
+ onOpenTasks:id=>{openView('tasks',true);tasks.openTask(id);},
+ onOpenEvents:id=>{openView('events');$('event-case').value=id;safe(renderEvents);},
+ onOpenTerms:id=>{openView('terms');$('deadline-case').value=id;safe(renderDeadlines);}});
+const agenda=mountAgenda({getContext:()=>state,notice,onOpenTask:id=>{openView('tasks',true);tasks.openTask(id);},onOpenDeadline:id=>{openView('terms');$('deadline-case').value=id;safe(renderDeadlines);}});
+const tasks=mountTasks({getContext:()=>state,notice});
+const imported=mountImportedProcesses({getContext:()=>state,notice});
+const library=mountLegalLibrary({getContext:()=>state,notice});
+const shell=mountWorkspaceShell({getContext:()=>state,onOpen:view=>openView(view),onOpenCase:id=>{if(documentFlow.openCase(id))openView('document-flow',true);},notice});
+function el(tag,text,cls=''){const e=document.createElement(tag);e.textContent=String(text??'');if(cls)e.className=cls;return e;}
+function option(id,text){const o=document.createElement('option');o.value=id;o.textContent=text;return o;}
+function formValue(id){return $(id).value.trim();}
+async function config(){const r=await fetch('/api/lt6-public-config',{cache:'no-store'});if(!r.ok)throw Error('El portal está bloqueado: falta autorización/configuración verificada del proyecto.');return r.json();}
+async function refresh(){
+ const [clients,cases]=await Promise.all([state.client.listClients(),state.client.listCases()]);
+ state.clients=clients;state.cases=cases;library.refreshCases();
+ shell.recent();
+ $('count-clients').textContent=clients.length;$('count-cases').textContent=cases.length;
+ $('case-list').replaceChildren();
+ for(const c of cases){const item=el('div',`${c.title} · ${c.specialty} · ${c.status}`,'item');item.append(el('div',c.id,'small muted'));$('case-list').append(item);}
+ if(!cases.length)$('case-list').append(el('p','No hay expedientes asignados.','muted'));
+ for(const id of ['case-client','deadline-case','document-case','event-case','member-case'])$(id).replaceChildren();
+ clients.forEach(c=>$('case-client').append(option(c.id,c.display_name)));
+ cases.forEach(c=>{ for(const id of ['deadline-case','document-case','event-case','member-case'])$(id).append(option(c.id,c.title)); });
+ await Promise.all([renderDeadlines(),renderDocuments(),renderEvents(),renderMembers(),renderGlobalDeadlineBoard()]);
+}
+async function renderGlobalDeadlineBoard(){
+ const target=$('global-deadlines');target.replaceChildren();
+ const all=await state.client.listAllDeadlines();
+ const board=buildDeadlineBoard(all,{today:todayBogota(),windowDays:7});
+ $('count-overdue').textContent=board.counts.vencido;
+ $('count-soon').textContent=board.counts.proximo;
+ $('count-unreviewed').textContent=board.counts.sin_revision;
+ if(all.length===300)target.append(el('p','Mostrando solo los primeros 300 términos. Consulte el expediente para un listado completo.','muted'));
+ for(const d of board.items.filter(x=>x.status!=='cumplido').slice(0,15)){
+  const related=state.cases.find(c=>c.id===d.case_id);
+  const label= d.status==='vencido'?'FECHA VENCIDA':d.status==='proximo'?'Próximo':'Posterior';
+  const item=el('div',`${label} · ${d.due_on} · ${d.title}`,'item');
+  item.append(el('div',`${related?.title||'Expediente asignado'} · ${d.reviewed_at?'Revisión registrada':'SIN REVISIÓN JURÍDICA'}`,'small muted'));
+  target.append(item);
+ }
+ if(board.items.length===0)target.append(el('p','No hay términos visibles.','muted'));
+}
+async function renderDeadlines(){
+ const id=formValue('deadline-case');$('deadline-list').replaceChildren();if(!id)return;
+ const deadlines=await state.client.listDeadlines(id);
+ for(const d of deadlines){const item=el('div',`${d.due_on} — ${d.title}`,'item');item.append(el('p',d.rule_reference,'small muted'));
+  item.append(el('p',d.reviewed_at?'Revisado por abogado':'Pendiente de revisión','small'));
+  if(d.reviewed_at&&!d.completed_at && state.staff.role==='abogado'){const note=el('input');note.placeholder='Constancia de cumplimiento (mínimo 5 caracteres)';const b=el('button','Cerrar término');b.addEventListener('click',()=>safe(async()=>{await state.client.closeDeadline({id:d.id,note:note.value});await Promise.all([renderDeadlines(),renderGlobalDeadlineBoard()]);}));item.append(note,b);}
+  if(!d.reviewed_at&&state.staff.role==='abogado'){const b=el('button','Registrar revisión');b.addEventListener('click',async()=>safe(async()=>{await state.client.reviewDeadline(d.id);await Promise.all([renderDeadlines(),renderGlobalDeadlineBoard()]);}));item.append(b);}
+  $('deadline-list').append(item);
+ }
+}
+async function renderDocuments(){
+ const id=formValue('document-case');$('document-list').replaceChildren();if(!id)return;
+ for(const d of await state.client.listDocuments(id)){
+  const item=el('div',`${d.title} · ${d.classification}`,'item');
+  const b=el('button','Descargar');b.className='secondary';b.addEventListener('click',()=>safe(async()=>{
+    const result=await state.client.downloadDocument(d);const url=URL.createObjectURL(result.blob);const anchor=document.createElement('a');anchor.href=url;anchor.download=d.object_path.split('/').pop();anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notice('Integridad SHA-256 verificada antes de descargar.');
+  }));item.append(b);$('document-list').append(item);
+ }
+}
+async function safe(work){try{await work();}catch(e){notice(e.message,true);}}
+async function renderEvents(){
+ const id=formValue('event-case');$('event-list').replaceChildren();if(!id)return;
+ const events=await state.client.listEvents(id);
+ for(const e of events){const item=el('div',`${e.event_on} · ${e.kind} · ${e.summary}`,'item');item.append(el('div',`${e.classification} · ${e.id}`,'small muted'));$('event-list').append(item);}
+ if(!events.length)$('event-list').append(el('p','Sin actuaciones visibles','muted'));
+}
+async function renderMembers(){
+ $('member-list').replaceChildren();if(state.staff?.role!=='abogado')return;
+ const id=formValue('member-case');if(!id)return;
+ for(const m of await state.client.listMembers(id)){
+  const user=state.staffList.find(s=>s.user_id===m.user_id);
+  const item=el('div',`${user?.display_name||m.user_id} · ${user?.role||'Usuario'}${m.reserved_access?' · reserva autorizada':''}`,'item');
+  if(user?.user_id!==state.staff.user_id){const b=el('button','Retirar acceso');b.className='secondary';b.addEventListener('click',()=>safe(async()=>{await state.client.removeMember({caseId:id,userId:m.user_id});await renderMembers();notice('Se retiró acceso del expediente.');}));item.append(b);} $('member-list').append(item);
+ }
+}
+async function enterWorkspace(staff){
+ state.access=staff.role==='cliente'?{is_admin:false,marketing:false}:await state.client.getAccessProfile();
+ if(staff.role==='marketing'&&!state.access.marketing)throw Error('Esta cuenta no tiene asignado el acceso privado de Marketing.');
+ state.staff=staff;
+ $('mfa').hidden=true;$('mfa-qr').hidden=true;$('mfa-qr').removeAttribute('src');$('mfa-secret').textContent='';$('mfa-secret').hidden=true;$('mfa-code').value='';
+ $('workspace').hidden=false;$('case-create').hidden=staff.role!=='abogado';
+ $('membership-section').hidden=true;
+ for(const button of document.querySelectorAll('[data-open]'))button.hidden=!canOpenWorkspaceView(staff,state.access,button.dataset.open);
+ $('workspace-metrics').hidden=['marketing','cliente'].includes(staff.role);
+ shell.enter();
+ if(staff.role==='marketing'){openView('marketing');notice('Marketing privado: acceso exclusivo de Marketing y administrador.');return;}
+ if(staff.role==='cliente'){openView('chat');notice('Acceso del cliente: solo conversaciones compartidas y sus adjuntos.');return;}
+ openView('overview');
+ state.staffList=await state.client.listStaff();
+ $('client-lawyer').replaceChildren(option('','Sin asignar'));
+ for(const s of state.staffList.filter(s=>s.role==='abogado'))$('client-lawyer').append(option(s.user_id,s.display_name));
+ $('member-user').replaceChildren();
+ for(const s of state.staffList.filter(s=>s.role!=='marketing'))$('member-user').append(option(s.user_id,`${s.display_name} · ${s.role}`));
+ await refresh();agenda.start();alertCenter.start();timeTracking.start();notice('Acceso verificado. Tu espacio de trabajo está listo.');
+}
+$('login-form').addEventListener('submit',e=>{e.preventDefault();safe(async()=>{
+ const settings=await config();
+ if(settings.portalGateRequired){const p=requirePortalAccess();if(p.email.toLowerCase()!==formValue('email').toLowerCase())throw Error('Usa la misma cuenta con la que abriste el portal.');}
+ const client=createRemoteClient(settings);
+ const flow=await client.signIn(formValue('email'),$('password').value);state.client=client;
+ $('password').value='';$('login').hidden=true;$('mfa').hidden=false;
+ if(flow.stage==='enroll'){if(flow.qrCode){const raw=flow.qrCode;const img=$('mfa-qr');if(raw.startsWith('data:image/'))img.src=raw;else img.src=URL.createObjectURL(new Blob([raw],{type:'image/svg+xml'}));img.hidden=false;}$('mfa-instructions').textContent='Configure un autenticador TOTP e introduzca el código.';$('mfa-secret').textContent=flow.secret||flow.uri;$('mfa-secret').hidden=false;}
+ else {$('mfa-instructions').textContent='Introduzca el código de su autenticador ya registrado.';$('mfa-secret').hidden=true;}
+ notice('Contraseña comprobada. Falta completar segundo factor.');
+});});
+$('mfa-form').addEventListener('submit',e=>{e.preventDefault();safe(async()=>{const staff=await state.client.verifyMfa(formValue('mfa-code'));await enterWorkspace(staff);});});
+$('mfa-cancel').addEventListener('click',()=>safe(async()=>{await state.client?.signOut();state.client=null;state.staff=null;$('mfa').hidden=true;$('mfa-qr').hidden=true;$('mfa-qr').removeAttribute('src');$('mfa-secret').textContent='';$('login').hidden=false;notice('Inicio de sesión cancelado.');}));
+$('logout').addEventListener('click',()=>safe(async()=>{chat.reset();alertCenter.reset();timeTracking.reset();officeWorkspace.reset();teamAccess.reset();quality.reset();operations.reset();reviewQueue.reset();termCalculator.reset();accounts.reset();links.reset();shell.reset();await state.client?.signOut();state.client=null;state.staff=null;state.access=null;state.cases=[];state.clients=[];state.staffList=[];accessReport.reset();marketing.reset();assistant.reset();writer.reset();library.reset();imported.reset();tasks.reset();agenda.reset();documentFlow.reset();$('workspace').hidden=true;location.reload();}));
+$('portal-lock').addEventListener('click',()=>safe(async()=>{chat.reset();alertCenter.reset();timeTracking.reset();officeWorkspace.reset();teamAccess.reset();quality.reset();operations.reset();reviewQueue.reset();termCalculator.reset();accounts.reset();links.reset();shell.reset();accessReport.reset();await state.client?.signOut();location.reload();}));
+$('workspace-refresh').addEventListener('click',()=>safe(async()=>{if(!['abogado','auxiliar','secretaria'].includes(state.staff?.role))return;const button=$('workspace-refresh');button.disabled=true;try{await refresh();notice('Datos actualizados desde Supabase.');}finally{button.disabled=false;}}));
+$('client-form').addEventListener('submit',e=>{e.preventDefault();safe(async()=>{await state.client.addClient({firmId:state.staff.firm_id,name:formValue('client-name'),intakeLawyerId:formValue('client-lawyer')||null});$('client-name').value='';await refresh();notice('Cliente creado; tratamiento de datos pendiente.');});});
+$('case-form').addEventListener('submit',e=>{e.preventDefault();safe(async()=>{await state.client.addCase({firmId:state.staff.firm_id,clientId:formValue('case-client'),title:formValue('case-title'),specialty:formValue('case-specialty')});$('case-title').value='';await refresh();notice('Expediente creado con acceso restringido.');});});
+$('deadline-form').addEventListener('submit',e=>{e.preventDefault();safe(async()=>{await state.client.addDeadline({firmId:state.staff.firm_id,caseId:formValue('deadline-case'),title:formValue('deadline-title'),dueOn:formValue('deadline-due'),ruleReference:formValue('deadline-rule')});await Promise.all([renderDeadlines(),renderGlobalDeadlineBoard()]);notice('Término registrado SIN validación jurídica.');});});
+$('deadline-case').addEventListener('change',()=>safe(renderDeadlines));$('document-case').addEventListener('change',()=>safe(renderDocuments));
+$('event-case').addEventListener('change',()=>safe(renderEvents));$('member-case').addEventListener('change',()=>safe(renderMembers));
+$('event-form').addEventListener('submit',e=>{e.preventDefault();safe(async()=>{await state.client.addEvent({firmId:state.staff.firm_id,caseId:formValue('event-case'),eventOn:formValue('event-date'),kind:formValue('event-kind'),summary:formValue('event-summary'),classification:formValue('event-class')});$('event-summary').value='';await renderEvents();notice('Actuación registrada, sujeta a revisión jurídica.');});});
+$('member-form').addEventListener('submit',e=>{e.preventDefault();safe(async()=>{await state.client.addMember({firmId:state.staff.firm_id,caseId:formValue('member-case'),userId:formValue('member-user'),reservedAccess:$('member-reserved').checked});await renderMembers();notice('Asignación registrada y sometida a RLS.');});});
+$('document-form').addEventListener('submit',e=>{e.preventDefault();safe(async()=>{await state.client.uploadDocument({firmId:state.staff.firm_id,caseId:formValue('document-case'),title:formValue('document-title'),classification:formValue('document-class'),file:$('document-file').files[0]});await renderDocuments();notice('Documento cargado al bucket privado.');});});
+config().then(async c=>{const r=await fetch(c.url+'/auth/v1/settings',{headers:{apikey:c.publishableKey}});if(!r.ok)throw Error('No se pudo comprobar Supabase. Intente de nuevo.');notice('Tu acceso está disponible. Ingresa para continuar.');}).catch(e=>notice(e.message,true));
+
+function openView(view,skipLoad=false){
+ if(!canOpenWorkspaceView(state.staff,state.access,view)){notice('No tienes acceso a esta sección.',true);return;}
+ shell.view(view);
+ if(view!=='alerts')alertCenter.close();
+ if(view==='alerts')alertCenter.open();
+ if(view==='times')timeTracking.open();
+ if(view==='office')officeWorkspace.open();
+ if(!skipLoad&&view==='terms')termCalculator.open();
+ if(view!=='accounts'){accounts.close();links.close();}
+ if(view==='accounts'){accounts.open();links.open();}
+ if(view==='marketing')marketing.open();
+ if(view==='chat')chat.open();
+ if(view==='access')accessReport.open();
+ if(!skipLoad&&view==='quality')quality.open();
+ if(view==='operations')operations.open();
+ if(view==='review-queue')reviewQueue.open();
+ if(view==='team-access')teamAccess.open();
+ if(view==='assistant')assistant.open();
+ if(!skipLoad&&view==='writing')writer.open();
+ if(!skipLoad&&view==='document-flow'&&state.staff)documentFlow.open();
+ if(view==='agenda'&&state.staff)agenda.open();
+ if(!skipLoad&&view==='tasks'&&state.staff)tasks.open();
+ if(!skipLoad&&view==='import'&&state.staff)imported.open();
+ if(view==='library'&&state.staff)library.open();
+ for(const section of document.querySelectorAll('[data-view]'))section.hidden=section.dataset.view!==view||(['membership-section','case-create'].includes(section.id)&&state.staff?.role!=='abogado');
+ for(const b of document.querySelectorAll('[data-open]')){b.classList.toggle('active',b.dataset.open===view);b.setAttribute('aria-current',b.dataset.open===view?'page':'false');}
+}
+for(const b of document.querySelectorAll('[data-open]'))b.addEventListener('click',()=>openView(b.dataset.open));

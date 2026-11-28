@@ -1,0 +1,39 @@
+# Configuración de Supabase CLI para 777 LEGALTECH v0.5
+project_id = "wwiyzwsgtwctuyxgjyjj"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "storage"]
+extra_search_path = ["public", "extensions"]
+max_rows = 200
+
+[db]
+port = 54322
+major_version = 15
+
+[storage]
+enabled = true
+file_size_limit = "5MiB"
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:7777"
+enable_signup = false
+
+[functions.lt23-test-client]
+verify_jwt = true
+
+[functions.lt24-client-links]
+verify_jwt = true
+
+# No existing session: authenticates its own opaque, one-use link secret.
+[functions.lt24-redeem-link]
+verify_jwt = false
+
+# Private database queues authenticate with a short-lived one-use capability.
+[functions.lt25-sync-run]
+verify_jwt = false
+
+[functions.lt26-incorporate-pdf]
+verify_jwt = true

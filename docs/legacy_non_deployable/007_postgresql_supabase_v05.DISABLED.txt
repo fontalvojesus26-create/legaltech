@@ -1,0 +1,1309 @@
+-- =============================================================================
+-- 777 LEGALTECH v0.5 · MIGRACIÓN CONSOLIDADA Y EJECUTABLE PARA SUPABASE (PostgreSQL 15+)
+-- Proyecto vinculado: https://wwiyzwsgtwctuyxgjyjj.supabase.co
+-- =============================================================================
+-- Propósito:
+--   1. Desplegar el esquema completo `legaltech` (v0.1 a v0.5) en Supabase SQL Editor
+--      o mediante `supabase db push`.
+--   2. Integrar Supabase Auth (`auth.uid()` / JWT claims), cabeceras del conector
+--      híbrido (`x-legaltech-actor-id`) y contexto transaccional (`app.user_id`).
+--   3. Completar TODAS las políticas RLS de lectura y escritura (SELECT/INSERT/UPDATE/DELETE)
+--      que estaban pendientes en las plantillas 002-006, incluyendo triggers de invalidación
+--      jurisprudencial, cotejo probatorio, borradores y Ley 1581 (privacy_records).
+--   4. Configurar el bucket privado `legaltech-documents` en Supabase Storage con RLS.
+--   5. Exponer funciones RPC seguras (`legaltech_healthcheck`, `legaltech_sync_bundle`,
+--      `legaltech_pull_state`) tanto en `legaltech` como en `public` para funcionamiento
+--      inmediato con llaves `sb_publishable_...` sin requerir pasos adicionales.
+-- =============================================================================
+
+BEGIN;
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE SCHEMA IF NOT EXISTS legaltech;
+
+-- -----------------------------------------------------------------------------
+-- 1. TABLAS NÚCLEO Y MULTI-FIRMA (v0.1 - v0.5)
+-- -----------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS legaltech.firms (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  nit text,
+  supabase_project_ref text DEFAULT 'wwiyzwsgtwctuyxgjyjj',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+INSERT INTO legaltech.firms (id, name, nit, supabase_project_ref)
+VALUES ('00000000-0000-4000-8000-000000000777', '777Abogados S.A.S. (Laboratorio Demo)', '900000777-0', 'wwiyzwsgtwctuyxgjyjj')
+ON CONFLICT (id) DO UPDATE
+  SET supabase_project_ref = EXCLUDED.supabase_project_ref;
+
+CREATE TABLE IF NOT EXISTS legaltech.users (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  firm_id uuid NOT NULL REFERENCES legaltech.firms(id) ON DELETE RESTRICT,
+  supabase_uid uuid UNIQUE,
+  oidc_subject text UNIQUE,
+  email text NOT NULL,
+  full_name text NOT NULL,
+  role text NOT NULL CHECK (role IN ('abogado','auxiliar','secretaria')),
+  active boolean NOT NULL DEFAULT true,
+  security_admin boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (firm_id, id),
+  UNIQUE (firm_id, email)
+);
+
+CREATE TABLE IF NOT EXISTS legaltech.clients (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  firm_id uuid NOT NULL REFERENCES legaltech.firms(id) ON DELETE RESTRICT,
+  display_name text NOT NULL,
+  privacy_basis text NOT NULL DEFAULT 'pendiente'
+    CHECK (privacy_basis IN ('pendiente','autorizacion','otra_base')),
+  intake_lawyer_id uuid,
+  created_by uuid NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (firm_id, id),
+  FOREIGN KEY (firm_id, created_by) REFERENCES legaltech.users(firm_id, id),
+  FOREIGN KEY (firm_id, intake_lawyer_id) REFERENCES legaltech.users(firm_id, id)
+);
+
+CREATE TABLE IF NOT EXISTS legaltech.cases (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  firm_id uuid NOT NULL REFERENCES legaltech.firms(id) ON DELETE RESTRICT,
+  code text NOT NULL,
+  client_id uuid NOT NULL,
+  title text NOT NULL,
+  specialty text NOT NULL,
+  external_case_number text,
+  status text NOT NULL DEFAULT 'activo' CHECK (status IN ('activo','suspendido','cerrado')),
+  owner_id uuid NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (firm_id, code),
+  UNIQUE (firm_id, id),
+  FOREIGN KEY (firm_id, client_id) REFERENCES legaltech.clients(firm_id, id),
+  FOREIGN KEY (firm_id, owner_id) REFERENCES legaltech.users(firm_id, id)
+);
+
+CREATE TABLE IF NOT EXISTS legaltech.case_members (
+  firm_id uuid NOT NULL REFERENCES legaltech.firms(id) ON DELETE RESTRICT,
+  case_id uuid NOT NULL,
+  user_id uuid NOT NULL,
+  reserved_access boolean NOT NULL DEFAULT false,
+  assigned_by uuid NOT NULL,
+  assigned_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (case_id, user_id),
+  FOREIGN KEY (firm_id, case_id) REFERENCES legaltech.cases(firm_id, id) ON DELETE CASCADE,
+  FOREIGN KEY (firm_id, user_id) REFERENCES legaltech.users(firm_id, id),
+  FOREIGN KEY (firm_id, assigned_by) REFERENCES legaltech.users(firm_id, id)
+);
+
+CREATE TABLE IF NOT EXISTS legaltech.documents (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  firm_id uuid NOT NULL REFERENCES legaltech.firms(id) ON DELETE RESTRICT,
+  case_id uuid NOT NULL,
+  title text NOT NULL,
+  classification text NOT NULL CHECK (classification IN ('administrativo','trabajo','reservado','secreto_profesional')),
+  original_name text NOT NULL,
+  mime_type text NOT NULL,
+  sha256 text NOT NULL CHECK (sha256 ~ '^[a-f0-9]{64}$'),
+  size_bytes bigint NOT NULL CHECK (size_bytes > 0 AND size_bytes <= 5242880),
+  storage_provider text NOT NULL DEFAULT 'supabase_storage' CHECK (storage_provider IN ('local','supabase_storage')),
+  storage_key text NOT NULL UNIQUE,
+  supabase_object_path text,
+  created_by uuid NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (firm_id, id),
+  FOREIGN KEY (firm_id, case_id) REFERENCES legaltech.cases(firm_id, id),
+  FOREIGN KEY (firm_id, created_by) REFERENCES legaltech.users(firm_id, id)
+);
+
+CREATE TABLE IF NOT EXISTS legaltech.document_versions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  firm_id uuid NOT NULL REFERENCES legaltech.firms(id) ON DELETE RESTRICT,
+  document_id uuid NOT NULL,
+  version_number integer NOT NULL CHECK (version_number > 0),
+  original_filename text NOT NULL,
+  storage_key text NOT NULL UNIQUE,
+  mime_type text NOT NULL,
+  sha256_hex char(64) NOT NULL CHECK (sha256_hex ~ '^[a-f0-9]{64}$'),
+  size_bytes bigint NOT NULL CHECK (size_bytes > 0 AND size_bytes <= 5242880),
+  uploaded_by uuid NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (document_id, version_number),
+  FOREIGN KEY (firm_id, document_id) REFERENCES legaltech.documents(firm_id, id),
+  FOREIGN KEY (firm_id, uploaded_by) REFERENCES legaltech.users(firm_id, id)
+);
+
+CREATE TABLE IF NOT EXISTS legaltech.case_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  firm_id uuid NOT NULL REFERENCES legaltech.firms(id) ON DELETE RESTRICT,
+  case_id uuid NOT NULL,
+  event_type text NOT NULL CHECK (event_type IN ('notificacion','audiencia','providencia','radicacion','prueba','otra')),
+  title text NOT NULL,
+  event_on date NOT NULL,
+  classification text NOT NULL CHECK (classification IN ('administrativo','trabajo','reservado','secreto_profesional')),
+  notes text NOT NULL,
+  source_document_id uuid,
+  created_by uuid NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (firm_id, id),
+  FOREIGN KEY (firm_id, case_id) REFERENCES legaltech.cases(firm_id, id),
+  FOREIGN KEY (firm_id, source_document_id) REFERENCES legaltech.documents(firm_id, id),
+  FOREIGN KEY (firm_id, created_by) REFERENCES legaltech.users(firm_id, id)
+);
+
+CREATE TABLE IF NOT EXISTS legaltech.deadlines (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  firm_id uuid NOT NULL REFERENCES legaltech.firms(id) ON DELETE RESTRICT,
+  case_id uuid NOT NULL,
+  title text NOT NULL,
+  due_on date NOT NULL,
+  source_note text NOT NULL,
+  trigger_date date,
+  notification_method text CHECK (notification_method IS NULL OR notification_method IN ('personal','electronica','estado','estrados','aviso','otra')),
+  rule_reference text,
+  computation_explanation text,
+  source_document_id uuid,
+  assigned_to uuid,
+  created_by uuid NOT NULL,
+  reviewed_by uuid,
+  reviewed_at timestamptz,
+  review_note text,
+  completed_at timestamptz,
+  completed_by uuid,
+  completion_note text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (firm_id, id),
+  FOREIGN KEY (firm_id, case_id) REFERENCES legaltech.cases(firm_id, id),
+  FOREIGN KEY (firm_id, source_document_id) REFERENCES legaltech.documents(firm_id, id),
+  FOREIGN KEY (firm_id, assigned_to) REFERENCES legaltech.users(firm_id, id),
+  FOREIGN KEY (firm_id, created_by) REFERENCES legaltech.users(firm_id, id),
+  FOREIGN KEY (firm_id, reviewed_by) REFERENCES legaltech.users(firm_id, id),
+  FOREIGN KEY (firm_id, completed_by) REFERENCES legaltech.users(firm_id, id),
+  CHECK ((reviewed_at IS NULL AND reviewed_by IS NULL) OR (reviewed_at IS NOT NULL AND reviewed_by IS NOT NULL)),
+  CHECK (completed_at IS NULL OR (reviewed_at IS NOT NULL AND completed_by IS NOT NULL AND completion_note IS NOT NULL))
+);
+
+CREATE TABLE IF NOT EXISTS legaltech.privacy_records (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  firm_id uuid NOT NULL REFERENCES legaltech.firms(id) ON DELETE RESTRICT,
+  client_id uuid NOT NULL,
+  record_type text NOT NULL CHECK (record_type IN ('autorizacion','consulta','reclamo','supresion','rectificacion','otra_base')),
+  basis_or_purpose text NOT NULL,
+  channel text NOT NULL DEFAULT 'escrito' CHECK (channel IN ('escrito','correo','presencial','portal','otro')),
+  status text NOT NULL DEFAULT 'registrado' CHECK (status IN ('registrado','en_tramite','atendido')),
+  evidence_document_id uuid,
+  recorded_by uuid NOT NULL,
+  recorded_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (firm_id, id),
+  FOREIGN KEY (firm_id, client_id) REFERENCES legaltech.clients(firm_id, id),
+  FOREIGN KEY (firm_id, evidence_document_id) REFERENCES legaltech.documents(firm_id, id),
+  FOREIGN KEY (firm_id, recorded_by) REFERENCES legaltech.users(firm_id, id)
+);
+
+-- -----------------------------------------------------------------------------
+-- 2. BIBLIOTECA JURÍDICA CURADA (v0.3)
+-- -----------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS legaltech.legal_sources (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  firm_id uuid NOT NULL REFERENCES legaltech.firms(id) ON DELETE RESTRICT,
+  kind text NOT NULL CHECK (kind IN ('sentencia','auto','ley','decreto','doctrina','otra')),
+  authority text NOT NULL CHECK (authority IN ('corte_constitucional','consejo_estado','corte_suprema','legislacion','procuraduria')),
+  title text NOT NULL,
+  identifier text NOT NULL,
+  docket text,
+  decision_date date,
+  rapporteur text,
+  chamber text,
+  topics text NOT NULL,
+  summary text NOT NULL,
+  official_url text NOT NULL CHECK (official_url ~ '^https://'),
+  status text NOT NULL DEFAULT 'pendiente' CHECK (status IN ('pendiente','revisada','observada')),
+  review_note text,
+  reviewed_by uuid,
+  reviewed_at timestamptz,
+  revision integer NOT NULL DEFAULT 1,
+  approved_revision integer,
+  created_by uuid NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (firm_id, id),
+  CHECK (status <> 'revisada' OR (approved_revision = revision AND reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL)),
+  FOREIGN KEY (firm_id, reviewed_by) REFERENCES legaltech.users(firm_id, id),
+  FOREIGN KEY (firm_id, created_by) REFERENCES legaltech.users(firm_id, id)
+);
+
+CREATE TABLE IF NOT EXISTS legaltech.legal_passages (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  firm_id uuid NOT NULL REFERENCES legaltech.firms(id) ON DELETE RESTRICT,
+  source_id uuid NOT NULL,
+  locator text NOT NULL,
+  exact_text text NOT NULL,
+  analysis_note text,
+  created_by uuid NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (firm_id, id),
+  FOREIGN KEY (firm_id, source_id) REFERENCES legaltech.legal_sources(firm_id, id) ON DELETE RESTRICT,
+  FOREIGN KEY (firm_id, created_by) REFERENCES legaltech.users(firm_id, id)
+);
+
+CREATE TABLE IF NOT EXISTS legaltech.case_legal_references (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  firm_id uuid NOT NULL REFERENCES legaltech.firms(id) ON DELETE RESTRICT,
+  case_id uuid NOT NULL,
+  passage_id uuid NOT NULL,
+  relevance_note text NOT NULL,
+  created_by uuid NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (case_id, passage_id),
+  FOREIGN KEY (firm_id, case_id) REFERENCES legaltech.cases(firm_id, id) ON DELETE RESTRICT,
+  FOREIGN KEY (firm_id, passage_id) REFERENCES legaltech.legal_passages(firm_id, id) ON DELETE RESTRICT,
+  FOREIGN KEY (firm_id, created_by) REFERENCES legaltech.users(firm_id, id)
+);
+
+-- -----------------------------------------------------------------------------
+-- 3. TALLER DE ANÁLISIS DOCUMENTAL (v0.4)
+-- -----------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS legaltech.document_extractions (
+  document_id uuid PRIMARY KEY,
+  firm_id uuid NOT NULL REFERENCES legaltech.firms(id) ON DELETE RESTRICT,
+  case_id uuid NOT NULL,
+  text_body text NOT NULL,
+  extraction_method text NOT NULL,
+  truncated boolean NOT NULL DEFAULT false,
+  file_sha256 text NOT NULL,
+  extracted_by uuid NOT NULL,
+  extracted_at timestamptz NOT NULL DEFAULT now(),
+  FOREIGN KEY (firm_id, document_id) REFERENCES legaltech.documents(firm_id, id) ON DELETE RESTRICT,
+  FOREIGN KEY (firm_id, case_id) REFERENCES legaltech.cases(firm_id, id),
+  FOREIGN KEY (firm_id, extracted_by) REFERENCES legaltech.users(firm_id, id)
+);
+
+CREATE TABLE IF NOT EXISTS legaltech.analysis_facts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  firm_id uuid NOT NULL REFERENCES legaltech.firms(id) ON DELETE RESTRICT,
+  case_id uuid NOT NULL,
+  document_id uuid NOT NULL,
+  issue_key text NOT NULL,
+  locator text NOT NULL,
+  proposition text NOT NULL,
+  exact_quote text NOT NULL,
+  stance text NOT NULL CHECK (stance IN ('respalda','contradice','contexto')),
+  classification text NOT NULL CHECK (classification IN ('administrativo','trabajo','reservado','secreto_profesional')),
+  observation text,
+  quote_hash text NOT NULL,
+  created_by uuid NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  reviewed_by uuid,
+  review_note text,
+  reviewed_at timestamptz,
+  UNIQUE (firm_id, id),
+  FOREIGN KEY (firm_id, case_id) REFERENCES legaltech.cases(firm_id, id),
+  FOREIGN KEY (firm_id, document_id) REFERENCES legaltech.documents(firm_id, id),
+  FOREIGN KEY (firm_id, created_by) REFERENCES legaltech.users(firm_id, id),
+  FOREIGN KEY (firm_id, reviewed_by) REFERENCES legaltech.users(firm_id, id)
+);
+
+CREATE TABLE IF NOT EXISTS legaltech.analysis_drafts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  firm_id uuid NOT NULL REFERENCES legaltech.firms(id) ON DELETE RESTRICT,
+  case_id uuid NOT NULL,
+  template text NOT NULL CHECK (template IN ('descargos','peticion','alegatos','general')),
+  title text NOT NULL,
+  content text NOT NULL,
+  classification text NOT NULL CHECK (classification IN ('administrativo','trabajo','reservado','secreto_profesional')),
+  status text NOT NULL DEFAULT 'borrador' CHECK (status IN ('borrador','aprobado')),
+  version integer NOT NULL DEFAULT 1,
+  created_by uuid NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  edited_at timestamptz,
+  approved_by uuid,
+  approval_note text,
+  approved_at timestamptz,
+  UNIQUE (firm_id, id),
+  FOREIGN KEY (firm_id, case_id) REFERENCES legaltech.cases(firm_id, id),
+  FOREIGN KEY (firm_id, created_by) REFERENCES legaltech.users(firm_id, id),
+  FOREIGN KEY (firm_id, approved_by) REFERENCES legaltech.users(firm_id, id)
+);
+
+CREATE TABLE IF NOT EXISTS legaltech.draft_evidence_snapshots (
+  firm_id uuid NOT NULL REFERENCES legaltech.firms(id) ON DELETE RESTRICT,
+  draft_id uuid NOT NULL,
+  evidence_kind text NOT NULL CHECK (evidence_kind IN ('fact','legal_passage')),
+  evidence_id uuid NOT NULL,
+  source_revision integer NOT NULL,
+  PRIMARY KEY (draft_id, evidence_kind, evidence_id),
+  FOREIGN KEY (firm_id, draft_id) REFERENCES legaltech.analysis_drafts(firm_id, id) ON DELETE CASCADE
+);
+
+-- -----------------------------------------------------------------------------
+-- 4. BITÁCORA INMUTABLE DE AUDITORÍA
+-- -----------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS legaltech.audit_events (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  firm_id uuid NOT NULL REFERENCES legaltech.firms(id) ON DELETE RESTRICT,
+  actor_id uuid,
+  action text NOT NULL,
+  resource_type text NOT NULL,
+  resource_id text,
+  result text NOT NULL CHECK (result IN ('success','denied','error')),
+  details text,
+  request_id text,
+  happened_at timestamptz NOT NULL DEFAULT now(),
+  FOREIGN KEY (firm_id, actor_id) REFERENCES legaltech.users(firm_id, id)
+);
+
+-- -----------------------------------------------------------------------------
+-- 5. ÍNDICES DE RENDIMIENTO Y BÚSQUEDA FULL-TEXT EN ESPAÑOL
+-- -----------------------------------------------------------------------------
+
+CREATE INDEX IF NOT EXISTS idx_users_supabase_uid ON legaltech.users(supabase_uid);
+CREATE INDEX IF NOT EXISTS idx_clients_intake_lawyer ON legaltech.clients(firm_id, intake_lawyer_id);
+CREATE INDEX IF NOT EXISTS idx_cases_client ON legaltech.cases(firm_id, client_id);
+CREATE INDEX IF NOT EXISTS idx_case_members_user ON legaltech.case_members(user_id);
+CREATE INDEX IF NOT EXISTS idx_documents_case ON legaltech.documents(firm_id, case_id);
+CREATE INDEX IF NOT EXISTS idx_case_events_case_date ON legaltech.case_events(firm_id, case_id, event_on DESC);
+CREATE INDEX IF NOT EXISTS idx_deadlines_due ON legaltech.deadlines(firm_id, case_id, due_on);
+CREATE INDEX IF NOT EXISTS idx_privacy_client ON legaltech.privacy_records(firm_id, client_id);
+CREATE INDEX IF NOT EXISTS idx_legal_source_lookup ON legaltech.legal_sources(firm_id, authority, status, decision_date);
+CREATE INDEX IF NOT EXISTS idx_legal_sources_search ON legaltech.legal_sources
+  USING GIN (to_tsvector('spanish', coalesce(title,'') || ' ' || coalesce(identifier,'') || ' ' || coalesce(docket,'') || ' ' || coalesce(topics,'') || ' ' || coalesce(summary,'')));
+CREATE INDEX IF NOT EXISTS idx_legal_passage_search ON legaltech.legal_passages
+  USING GIN (to_tsvector('spanish', coalesce(locator,'') || ' ' || coalesce(exact_text,'') || ' ' || coalesce(analysis_note,'')));
+CREATE INDEX IF NOT EXISTS idx_case_legal_ref_case ON legaltech.case_legal_references(firm_id, case_id);
+CREATE INDEX IF NOT EXISTS idx_extraction_case ON legaltech.document_extractions(firm_id, case_id);
+CREATE INDEX IF NOT EXISTS idx_fact_issue ON legaltech.analysis_facts(firm_id, case_id, issue_key);
+CREATE INDEX IF NOT EXISTS idx_draft_case ON legaltech.analysis_drafts(firm_id, case_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_audit_firm_time ON legaltech.audit_events(firm_id, happened_at DESC);
+
+-- -----------------------------------------------------------------------------
+-- 6. FUNCIONES DE IDENTIDAD Y AUTORIZACIÓN (SUPABASE AUTH + CONECTOR BACKEND)
+-- -----------------------------------------------------------------------------
+
+-- Identidad exclusivamente de Supabase Auth. No se permite suplantación por
+-- x-legaltech-actor-id, app.user_id ni por JWT de metadata editables.
+CREATE OR REPLACE FUNCTION legaltech.jwt_sub() RETURNS uuid
+LANGUAGE sql STABLE SET search_path = pg_catalog, auth AS $$
+  SELECT auth.uid();
+$$;
+
+CREATE OR REPLACE FUNCTION legaltech.actor_id() RETURNS uuid
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, legaltech, auth AS $$
+  SELECT u.id FROM legaltech.users u
+  WHERE u.supabase_uid = auth.uid() AND u.active = true
+  LIMIT 1;
+$$;
+
+CREATE OR REPLACE FUNCTION legaltech.firm_id() RETURNS uuid
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, legaltech AS $$
+  SELECT u.firm_id FROM legaltech.users u
+  WHERE u.id = legaltech.actor_id() AND u.active = true
+  LIMIT 1;
+$$;
+
+CREATE OR REPLACE FUNCTION legaltech.actor_role() RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, legaltech AS $$
+  SELECT u.role FROM legaltech.users u
+  WHERE u.id = legaltech.actor_id()
+    AND u.firm_id = legaltech.firm_id()
+    AND u.active = true
+  LIMIT 1
+$$;
+
+CREATE OR REPLACE FUNCTION legaltech.is_security_admin() RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, legaltech AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM legaltech.users u
+    WHERE u.id = legaltech.actor_id()
+      AND u.firm_id = legaltech.firm_id()
+      AND u.security_admin = true
+      AND u.active = true
+  )
+$$;
+
+CREATE OR REPLACE FUNCTION legaltech.is_member(p_case uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, legaltech AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM legaltech.case_members m
+    WHERE m.case_id = p_case
+      AND m.firm_id = legaltech.firm_id()
+      AND m.user_id = legaltech.actor_id()
+  )
+$$;
+
+CREATE OR REPLACE FUNCTION legaltech.is_owner(p_case uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, legaltech AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM legaltech.cases c
+    WHERE c.id = p_case
+      AND c.firm_id = legaltech.firm_id()
+      AND c.owner_id = legaltech.actor_id()
+      AND legaltech.actor_role() = 'abogado'
+  )
+$$;
+
+CREATE OR REPLACE FUNCTION legaltech.can_read_document(p_case uuid, p_class text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, legaltech AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM legaltech.case_members m
+    JOIN legaltech.users u ON u.id = m.user_id AND u.firm_id = m.firm_id
+    WHERE m.case_id = p_case
+      AND m.firm_id = legaltech.firm_id()
+      AND m.user_id = legaltech.actor_id()
+      AND u.active = true
+      AND (
+        u.role = 'abogado'
+        OR (u.role = 'auxiliar' AND (p_class IN ('administrativo','trabajo') OR (p_class = 'reservado' AND m.reserved_access = true)))
+        OR (u.role = 'secretaria' AND p_class = 'administrativo')
+      )
+  )
+$$;
+
+CREATE OR REPLACE FUNCTION legaltech.can_write_document(p_case uuid, p_class text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, legaltech AS $$
+  SELECT legaltech.is_member(p_case) AND (
+    legaltech.actor_role() = 'abogado'
+    OR (legaltech.actor_role() = 'auxiliar' AND p_class IN ('administrativo','trabajo'))
+    OR (legaltech.actor_role() = 'secretaria' AND p_class = 'administrativo')
+  )
+$$;
+
+CREATE OR REPLACE FUNCTION legaltech.is_draft_fresh(p_draft uuid) RETURNS boolean
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, legaltech AS $$
+DECLARE
+  v_total integer;
+  v_invalid integer;
+  v_case_id uuid;
+BEGIN
+  SELECT d.case_id INTO v_case_id
+  FROM legaltech.analysis_drafts d
+  WHERE d.id = p_draft AND d.firm_id = legaltech.firm_id();
+
+  IF v_case_id IS NULL THEN
+    RETURN false;
+  END IF;
+
+  SELECT count(*) INTO v_total
+  FROM legaltech.draft_evidence_snapshots s
+  WHERE s.draft_id = p_draft AND s.firm_id = legaltech.firm_id();
+
+  IF v_total = 0 THEN
+    RETURN false;
+  END IF;
+
+  SELECT count(*) INTO v_invalid
+  FROM legaltech.draft_evidence_snapshots s
+  WHERE s.draft_id = p_draft
+    AND s.firm_id = legaltech.firm_id()
+    AND (
+      (s.evidence_kind = 'fact' AND NOT EXISTS (
+        SELECT 1 FROM legaltech.analysis_facts f
+        WHERE f.id = s.evidence_id
+          AND f.case_id = v_case_id
+          AND f.reviewed_at IS NOT NULL
+      ))
+      OR
+      (s.evidence_kind = 'legal_passage' AND NOT EXISTS (
+        SELECT 1 FROM legaltech.legal_passages p
+        JOIN legaltech.legal_sources src ON src.id = p.source_id AND src.firm_id = p.firm_id
+        WHERE p.id = s.evidence_id
+          AND src.status = 'revisada'
+          AND src.revision = s.source_revision
+          AND src.approved_revision = src.revision
+      ))
+    );
+
+  RETURN v_invalid = 0;
+END $$;
+
+-- -----------------------------------------------------------------------------
+-- 7. TRIGGERS DE REGLAS DE NEGOCIO E INMUTABILIDAD
+-- -----------------------------------------------------------------------------
+
+CREATE OR REPLACE FUNCTION legaltech.reject_audit_mutation() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'Registro inmutable por política de integridad 777 LEGALTECH';
+END $$;
+
+DROP TRIGGER IF EXISTS audit_no_update_delete ON legaltech.audit_events;
+CREATE TRIGGER audit_no_update_delete BEFORE UPDATE OR DELETE ON legaltech.audit_events
+  FOR EACH ROW EXECUTE FUNCTION legaltech.reject_audit_mutation();
+
+DROP TRIGGER IF EXISTS versions_no_update_delete ON legaltech.document_versions;
+CREATE TRIGGER versions_no_update_delete BEFORE UPDATE OR DELETE ON legaltech.document_versions
+  FOR EACH ROW EXECUTE FUNCTION legaltech.reject_audit_mutation();
+
+CREATE OR REPLACE FUNCTION legaltech.deadline_review_guard() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF OLD.completed_at IS NOT NULL THEN
+    RAISE EXCEPTION 'No se puede modificar ni rectificar un término ya cerrado';
+  END IF;
+
+  IF NEW.due_on IS DISTINCT FROM OLD.due_on
+     OR NEW.trigger_date IS DISTINCT FROM OLD.trigger_date
+     OR NEW.notification_method IS DISTINCT FROM OLD.notification_method
+     OR NEW.rule_reference IS DISTINCT FROM OLD.rule_reference
+     OR NEW.source_document_id IS DISTINCT FROM OLD.source_document_id THEN
+    IF NOT legaltech.is_owner(NEW.case_id) THEN
+      RAISE EXCEPTION 'Solo el abogado titular puede rectificar fechas propuestas';
+    END IF;
+    NEW.reviewed_by := NULL;
+    NEW.reviewed_at := NULL;
+    NEW.review_note := NULL;
+  END IF;
+
+  IF NEW.reviewed_by IS NOT NULL AND OLD.reviewed_by IS NULL THEN
+    IF legaltech.actor_role() IS DISTINCT FROM 'abogado'
+       OR NEW.reviewed_by IS DISTINCT FROM legaltech.actor_id()
+       OR NEW.review_note IS NULL OR length(trim(NEW.review_note)) < 15 THEN
+      RAISE EXCEPTION 'La validación exige abogado asignado y nota jurídica de al menos 15 caracteres';
+    END IF;
+  END IF;
+
+  IF NEW.completed_at IS NOT NULL AND OLD.completed_at IS NULL THEN
+    IF legaltech.actor_role() IS DISTINCT FROM 'abogado'
+       OR NEW.reviewed_at IS NULL
+       OR NEW.completed_by IS DISTINCT FROM legaltech.actor_id()
+       OR NEW.completion_note IS NULL OR length(trim(NEW.completion_note)) < 15 THEN
+      RAISE EXCEPTION 'El cierre exige término previamente validado, abogado asignado y constancia de al menos 15 caracteres';
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END $$;
+
+DROP TRIGGER IF EXISTS deadline_guard ON legaltech.deadlines;
+CREATE TRIGGER deadline_guard BEFORE UPDATE ON legaltech.deadlines
+  FOR EACH ROW EXECUTE FUNCTION legaltech.deadline_review_guard();
+
+CREATE OR REPLACE FUNCTION legaltech.legal_source_guard() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.title IS DISTINCT FROM OLD.title
+     OR NEW.identifier IS DISTINCT FROM OLD.identifier
+     OR NEW.kind IS DISTINCT FROM OLD.kind
+     OR NEW.authority IS DISTINCT FROM OLD.authority
+     OR NEW.docket IS DISTINCT FROM OLD.docket
+     OR NEW.decision_date IS DISTINCT FROM OLD.decision_date
+     OR NEW.rapporteur IS DISTINCT FROM OLD.rapporteur
+     OR NEW.chamber IS DISTINCT FROM OLD.chamber
+     OR NEW.topics IS DISTINCT FROM OLD.topics
+     OR NEW.summary IS DISTINCT FROM OLD.summary
+     OR NEW.official_url IS DISTINCT FROM OLD.official_url THEN
+    NEW.status := 'pendiente';
+    NEW.review_note := NULL;
+    NEW.reviewed_by := NULL;
+    NEW.reviewed_at := NULL;
+    NEW.approved_revision := NULL;
+    NEW.revision := OLD.revision + 1;
+    NEW.updated_at := now();
+    RETURN NEW;
+  END IF;
+
+  IF NEW.status IN ('revisada','observada') AND (NEW.status IS DISTINCT FROM OLD.status OR NEW.review_note IS DISTINCT FROM OLD.review_note) THEN
+    IF legaltech.actor_role() IS DISTINCT FROM 'abogado'
+       OR NEW.review_note IS NULL OR length(trim(NEW.review_note)) < 30 THEN
+      RAISE EXCEPTION 'La revisión exige abogado y constancia de al menos 30 caracteres';
+    END IF;
+    IF NEW.status = 'revisada' THEN
+      IF NOT EXISTS (SELECT 1 FROM legaltech.legal_passages p WHERE p.source_id = NEW.id) THEN
+        RAISE EXCEPTION 'Incorpore al menos un pasaje con localizador antes de marcar revisada';
+      END IF;
+      NEW.approved_revision := NEW.revision;
+    ELSE
+      NEW.approved_revision := NULL;
+    END IF;
+    NEW.reviewed_by := legaltech.actor_id();
+    NEW.reviewed_at := now();
+    NEW.updated_at := now();
+  END IF;
+
+  RETURN NEW;
+END $$;
+
+DROP TRIGGER IF EXISTS legal_source_guard_trg ON legaltech.legal_sources;
+CREATE TRIGGER legal_source_guard_trg BEFORE UPDATE ON legaltech.legal_sources
+  FOR EACH ROW EXECUTE FUNCTION legaltech.legal_source_guard();
+
+CREATE OR REPLACE FUNCTION legaltech.legal_passage_change_guard() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+  v_source_id uuid;
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    IF EXISTS (SELECT 1 FROM legaltech.case_legal_references r WHERE r.passage_id = OLD.id) THEN
+      RAISE EXCEPTION 'Fragmento ya vinculado a expediente: debe conservarse su trazabilidad';
+    END IF;
+    v_source_id := OLD.source_id;
+  ELSE
+    v_source_id := NEW.source_id;
+  END IF;
+
+  UPDATE legaltech.legal_sources
+     SET status = 'pendiente',
+         review_note = NULL,
+         reviewed_by = NULL,
+         reviewed_at = NULL,
+         approved_revision = NULL,
+         revision = revision + 1,
+         updated_at = now()
+   WHERE id = v_source_id;
+
+  RETURN COALESCE(NEW, OLD);
+END $$;
+
+DROP TRIGGER IF EXISTS legal_passage_after_insert ON legaltech.legal_passages;
+CREATE TRIGGER legal_passage_after_insert AFTER INSERT ON legaltech.legal_passages
+  FOR EACH ROW EXECUTE FUNCTION legaltech.legal_passage_change_guard();
+
+DROP TRIGGER IF EXISTS legal_passage_before_delete ON legaltech.legal_passages;
+CREATE TRIGGER legal_passage_before_delete BEFORE DELETE ON legaltech.legal_passages
+  FOR EACH ROW EXECUTE FUNCTION legaltech.legal_passage_change_guard();
+
+CREATE OR REPLACE FUNCTION legaltech.analysis_fact_guard() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF OLD.reviewed_at IS NOT NULL THEN
+    RAISE EXCEPTION 'La ficha ya fue revisada; cree una ficha nueva para corregirla';
+  END IF;
+  IF NEW.exact_quote IS DISTINCT FROM OLD.exact_quote
+     OR NEW.proposition IS DISTINCT FROM OLD.proposition
+     OR NEW.issue_key IS DISTINCT FROM OLD.issue_key
+     OR NEW.stance IS DISTINCT FROM OLD.stance THEN
+    RAISE EXCEPTION 'No se permite alterar el texto o postura de una ficha creada';
+  END IF;
+  IF NEW.review_note IS NULL OR length(trim(NEW.review_note)) < 25 THEN
+    RAISE EXCEPTION 'Describa cómo cotejó el fragmento y su relevancia (mínimo 25 caracteres)';
+  END IF;
+  NEW.reviewed_by := legaltech.actor_id();
+  NEW.reviewed_at := now();
+  RETURN NEW;
+END $$;
+
+DROP TRIGGER IF EXISTS analysis_fact_guard_trg ON legaltech.analysis_facts;
+CREATE TRIGGER analysis_fact_guard_trg BEFORE UPDATE ON legaltech.analysis_facts
+  FOR EACH ROW EXECUTE FUNCTION legaltech.analysis_fact_guard();
+
+CREATE OR REPLACE FUNCTION legaltech.analysis_draft_guard() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF OLD.status = 'aprobado' THEN
+    RAISE EXCEPTION 'El memorial aprobado es inmutable; genere un nuevo borrador';
+  END IF;
+
+  IF NEW.status = 'aprobado' AND OLD.status = 'borrador' THEN
+    IF NOT legaltech.is_draft_fresh(NEW.id) THEN
+      RAISE EXCEPTION 'Las fuentes o fichas vinculadas cambiaron o perdieron vigencia; cree un borrador actualizado';
+    END IF;
+    IF NEW.approval_note IS NULL OR length(trim(NEW.approval_note)) < 35 THEN
+      RAISE EXCEPTION 'Describa el control de hechos, fuentes y términos (mínimo 35 caracteres)';
+    END IF;
+    NEW.approved_by := legaltech.actor_id();
+    NEW.approved_at := now();
+    RETURN NEW;
+  END IF;
+
+  IF NEW.content IS DISTINCT FROM OLD.content THEN
+    IF length(trim(NEW.content)) < 120 THEN
+      RAISE EXCEPTION 'El memorial requiere desarrollo suficiente (mínimo 120 caracteres)';
+    END IF;
+    NEW.version := OLD.version + 1;
+    NEW.edited_at := now();
+  END IF;
+
+  RETURN NEW;
+END $$;
+
+DROP TRIGGER IF EXISTS analysis_draft_guard_trg ON legaltech.analysis_drafts;
+CREATE TRIGGER analysis_draft_guard_trg BEFORE UPDATE ON legaltech.analysis_drafts
+  FOR EACH ROW EXECUTE FUNCTION legaltech.analysis_draft_guard();
+
+CREATE OR REPLACE FUNCTION legaltech.sync_client_privacy_basis() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, legaltech AS $$
+BEGIN
+  IF NEW.record_type IN ('autorizacion','otra_base') THEN
+    UPDATE legaltech.clients
+       SET privacy_basis = NEW.record_type
+     WHERE id = NEW.client_id AND firm_id = NEW.firm_id;
+  END IF;
+  RETURN NEW;
+END $$;
+
+DROP TRIGGER IF EXISTS privacy_sync_client_trg ON legaltech.privacy_records;
+CREATE TRIGGER privacy_sync_client_trg AFTER INSERT ON legaltech.privacy_records
+  FOR EACH ROW EXECUTE FUNCTION legaltech.sync_client_privacy_basis();
+
+-- -----------------------------------------------------------------------------
+-- 8. HABILITACIÓN Y POLÍTICAS COMPLETAS DE ROW LEVEL SECURITY (RLS)
+-- -----------------------------------------------------------------------------
+
+ALTER TABLE legaltech.firms ENABLE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.clients ENABLE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.cases ENABLE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.case_members ENABLE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.documents ENABLE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.document_versions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.case_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.deadlines ENABLE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.privacy_records ENABLE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.legal_sources ENABLE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.legal_passages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.case_legal_references ENABLE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.document_extractions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.analysis_facts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.analysis_drafts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.draft_evidence_snapshots ENABLE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.audit_events ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE legaltech.firms FORCE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.users FORCE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.clients FORCE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.cases FORCE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.case_members FORCE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.documents FORCE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.document_versions FORCE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.case_events FORCE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.deadlines FORCE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.privacy_records FORCE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.legal_sources FORCE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.legal_passages FORCE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.case_legal_references FORCE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.document_extractions FORCE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.analysis_facts FORCE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.analysis_drafts FORCE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.draft_evidence_snapshots FORCE ROW LEVEL SECURITY;
+ALTER TABLE legaltech.audit_events FORCE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS firms_read ON legaltech.firms;
+CREATE POLICY firms_read ON legaltech.firms FOR SELECT
+  USING (id = legaltech.firm_id());
+
+DROP POLICY IF EXISTS users_read ON legaltech.users;
+CREATE POLICY users_read ON legaltech.users FOR SELECT
+  USING (firm_id = legaltech.firm_id() AND active = true);
+
+DROP POLICY IF EXISTS clients_read ON legaltech.clients;
+CREATE POLICY clients_read ON legaltech.clients FOR SELECT
+  USING (
+    firm_id = legaltech.firm_id() AND (
+      created_by = legaltech.actor_id()
+      OR intake_lawyer_id = legaltech.actor_id()
+      OR EXISTS (
+        SELECT 1 FROM legaltech.cases c
+        WHERE c.client_id = clients.id AND c.firm_id = clients.firm_id AND legaltech.is_member(c.id)
+      )
+    )
+  );
+
+DROP POLICY IF EXISTS clients_insert ON legaltech.clients;
+CREATE POLICY clients_insert ON legaltech.clients FOR INSERT
+  WITH CHECK (
+    firm_id = legaltech.firm_id()
+    AND created_by = legaltech.actor_id()
+    AND legaltech.actor_role() IN ('abogado','auxiliar','secretaria')
+  );
+
+DROP POLICY IF EXISTS clients_update_intake ON legaltech.clients;
+CREATE POLICY clients_update_intake ON legaltech.clients FOR UPDATE
+  USING (
+    firm_id = legaltech.firm_id()
+    AND created_by = legaltech.actor_id()
+    AND NOT EXISTS (SELECT 1 FROM legaltech.cases c WHERE c.client_id = clients.id AND c.firm_id = clients.firm_id)
+  )
+  WITH CHECK (
+    firm_id = legaltech.firm_id()
+    AND created_by = legaltech.actor_id()
+  );
+
+DROP POLICY IF EXISTS cases_read ON legaltech.cases;
+CREATE POLICY cases_read ON legaltech.cases FOR SELECT
+  USING (firm_id = legaltech.firm_id() AND (owner_id = legaltech.actor_id() OR legaltech.is_member(id)));
+
+DROP POLICY IF EXISTS cases_insert ON legaltech.cases;
+CREATE POLICY cases_insert ON legaltech.cases FOR INSERT
+  WITH CHECK (
+    firm_id = legaltech.firm_id()
+    AND owner_id = legaltech.actor_id()
+    AND legaltech.actor_role() = 'abogado'
+    AND EXISTS (SELECT 1 FROM legaltech.clients cl WHERE cl.id = client_id AND cl.firm_id = legaltech.firm_id())
+  );
+
+DROP POLICY IF EXISTS members_read ON legaltech.case_members;
+CREATE POLICY members_read ON legaltech.case_members FOR SELECT
+  USING (firm_id = legaltech.firm_id() AND (legaltech.is_member(case_id) OR legaltech.is_owner(case_id)));
+
+DROP POLICY IF EXISTS members_insert ON legaltech.case_members;
+CREATE POLICY members_insert ON legaltech.case_members FOR INSERT
+  WITH CHECK (
+    firm_id = legaltech.firm_id()
+    AND assigned_by = legaltech.actor_id()
+    AND legaltech.is_owner(case_id)
+    AND (
+      NOT reserved_access OR EXISTS (
+        SELECT 1 FROM legaltech.users u
+        WHERE u.id = user_id AND u.firm_id = legaltech.firm_id() AND u.role IN ('abogado','auxiliar')
+      )
+    )
+  );
+
+DROP POLICY IF EXISTS members_update ON legaltech.case_members;
+CREATE POLICY members_update ON legaltech.case_members FOR UPDATE
+  USING (firm_id = legaltech.firm_id() AND legaltech.is_owner(case_id))
+  WITH CHECK (firm_id = legaltech.firm_id() AND legaltech.is_owner(case_id));
+
+DROP POLICY IF EXISTS members_delete ON legaltech.case_members;
+CREATE POLICY members_delete ON legaltech.case_members FOR DELETE
+  USING (
+    firm_id = legaltech.firm_id()
+    AND legaltech.is_owner(case_id)
+    AND user_id <> legaltech.actor_id()
+  );
+
+DROP POLICY IF EXISTS documents_read ON legaltech.documents;
+CREATE POLICY documents_read ON legaltech.documents FOR SELECT
+  USING (firm_id = legaltech.firm_id() AND legaltech.can_read_document(case_id, classification));
+
+DROP POLICY IF EXISTS documents_insert ON legaltech.documents;
+CREATE POLICY documents_insert ON legaltech.documents FOR INSERT
+  WITH CHECK (
+    firm_id = legaltech.firm_id()
+    AND created_by = legaltech.actor_id()
+    AND legaltech.can_write_document(case_id, classification)
+  );
+
+DROP POLICY IF EXISTS versions_read ON legaltech.document_versions;
+CREATE POLICY versions_read ON legaltech.document_versions FOR SELECT
+  USING (
+    firm_id = legaltech.firm_id()
+    AND EXISTS (
+      SELECT 1 FROM legaltech.documents d
+      WHERE d.id = document_id AND d.firm_id = legaltech.firm_id()
+        AND legaltech.can_read_document(d.case_id, d.classification)
+    )
+  );
+
+DROP POLICY IF EXISTS versions_insert ON legaltech.document_versions;
+CREATE POLICY versions_insert ON legaltech.document_versions FOR INSERT
+  WITH CHECK (
+    firm_id = legaltech.firm_id()
+    AND uploaded_by = legaltech.actor_id()
+    AND EXISTS (
+      SELECT 1 FROM legaltech.documents d
+      WHERE d.id = document_id AND d.firm_id = legaltech.firm_id()
+        AND legaltech.can_write_document(d.case_id, d.classification)
+    )
+  );
+
+DROP POLICY IF EXISTS case_events_read ON legaltech.case_events;
+CREATE POLICY case_events_read ON legaltech.case_events FOR SELECT
+  USING (firm_id = legaltech.firm_id() AND legaltech.can_read_document(case_id, classification));
+
+DROP POLICY IF EXISTS case_events_insert ON legaltech.case_events;
+CREATE POLICY case_events_insert ON legaltech.case_events FOR INSERT
+  WITH CHECK (
+    firm_id = legaltech.firm_id()
+    AND created_by = legaltech.actor_id()
+    AND legaltech.can_write_document(case_id, classification)
+  );
+
+DROP POLICY IF EXISTS deadlines_read ON legaltech.deadlines;
+CREATE POLICY deadlines_read ON legaltech.deadlines FOR SELECT
+  USING (firm_id = legaltech.firm_id() AND legaltech.is_member(case_id));
+
+DROP POLICY IF EXISTS deadlines_insert ON legaltech.deadlines;
+CREATE POLICY deadlines_insert ON legaltech.deadlines FOR INSERT
+  WITH CHECK (
+    firm_id = legaltech.firm_id()
+    AND legaltech.is_member(case_id)
+    AND created_by = legaltech.actor_id()
+    AND reviewed_at IS NULL
+    AND reviewed_by IS NULL
+    AND completed_at IS NULL
+  );
+
+DROP POLICY IF EXISTS deadlines_update ON legaltech.deadlines;
+CREATE POLICY deadlines_update ON legaltech.deadlines FOR UPDATE
+  USING (firm_id = legaltech.firm_id() AND legaltech.is_member(case_id) AND legaltech.actor_role() = 'abogado')
+  WITH CHECK (firm_id = legaltech.firm_id() AND legaltech.is_member(case_id) AND legaltech.actor_role() = 'abogado');
+
+DROP POLICY IF EXISTS privacy_read ON legaltech.privacy_records;
+CREATE POLICY privacy_read ON legaltech.privacy_records FOR SELECT
+  USING (
+    firm_id = legaltech.firm_id()
+    AND EXISTS (SELECT 1 FROM legaltech.clients cl WHERE cl.id = client_id AND cl.firm_id = legaltech.firm_id())
+  );
+
+DROP POLICY IF EXISTS privacy_insert ON legaltech.privacy_records;
+CREATE POLICY privacy_insert ON legaltech.privacy_records FOR INSERT
+  WITH CHECK (
+    firm_id = legaltech.firm_id()
+    AND recorded_by = legaltech.actor_id()
+    AND EXISTS (SELECT 1 FROM legaltech.clients cl WHERE cl.id = client_id AND cl.firm_id = legaltech.firm_id())
+  );
+
+DROP POLICY IF EXISTS legal_sources_select ON legaltech.legal_sources;
+CREATE POLICY legal_sources_select ON legaltech.legal_sources FOR SELECT
+  USING (firm_id = legaltech.firm_id() AND (legaltech.actor_role() <> 'secretaria' OR status = 'revisada'));
+
+DROP POLICY IF EXISTS legal_sources_insert ON legaltech.legal_sources;
+CREATE POLICY legal_sources_insert ON legaltech.legal_sources FOR INSERT
+  WITH CHECK (
+    firm_id = legaltech.firm_id()
+    AND created_by = legaltech.actor_id()
+    AND legaltech.actor_role() = 'abogado'
+    AND status = 'pendiente'
+  );
+
+DROP POLICY IF EXISTS legal_sources_update ON legaltech.legal_sources;
+CREATE POLICY legal_sources_update ON legaltech.legal_sources FOR UPDATE
+  USING (firm_id = legaltech.firm_id() AND legaltech.actor_role() = 'abogado')
+  WITH CHECK (firm_id = legaltech.firm_id() AND legaltech.actor_role() = 'abogado');
+
+DROP POLICY IF EXISTS legal_passages_select ON legaltech.legal_passages;
+CREATE POLICY legal_passages_select ON legaltech.legal_passages FOR SELECT
+  USING (
+    firm_id = legaltech.firm_id()
+    AND EXISTS (
+      SELECT 1 FROM legaltech.legal_sources s
+      WHERE s.id = source_id AND s.firm_id = legaltech.firm_id()
+        AND (legaltech.actor_role() <> 'secretaria' OR s.status = 'revisada')
+    )
+  );
+
+DROP POLICY IF EXISTS legal_passages_insert ON legaltech.legal_passages;
+CREATE POLICY legal_passages_insert ON legaltech.legal_passages FOR INSERT
+  WITH CHECK (
+    firm_id = legaltech.firm_id()
+    AND created_by = legaltech.actor_id()
+    AND legaltech.actor_role() = 'abogado'
+  );
+
+DROP POLICY IF EXISTS legal_passages_delete ON legaltech.legal_passages;
+CREATE POLICY legal_passages_delete ON legaltech.legal_passages FOR DELETE
+  USING (
+    firm_id = legaltech.firm_id()
+    AND legaltech.actor_role() = 'abogado'
+    AND NOT EXISTS (SELECT 1 FROM legaltech.case_legal_references r WHERE r.passage_id = legal_passages.id)
+  );
+
+DROP POLICY IF EXISTS case_legal_references_select ON legaltech.case_legal_references;
+CREATE POLICY case_legal_references_select ON legaltech.case_legal_references FOR SELECT
+  USING (
+    firm_id = legaltech.firm_id()
+    AND legaltech.actor_role() IN ('abogado','auxiliar')
+    AND legaltech.is_member(case_id)
+  );
+
+DROP POLICY IF EXISTS case_legal_references_insert ON legaltech.case_legal_references;
+CREATE POLICY case_legal_references_insert ON legaltech.case_legal_references FOR INSERT
+  WITH CHECK (
+    firm_id = legaltech.firm_id()
+    AND created_by = legaltech.actor_id()
+    AND legaltech.actor_role() = 'abogado'
+    AND legaltech.is_member(case_id)
+    AND EXISTS (
+      SELECT 1 FROM legaltech.legal_passages p
+      JOIN legaltech.legal_sources s ON s.id = p.source_id AND s.firm_id = p.firm_id
+      WHERE p.id = passage_id
+        AND s.firm_id = legaltech.firm_id()
+        AND s.status = 'revisada'
+        AND s.approved_revision = s.revision
+    )
+  );
+
+DROP POLICY IF EXISTS extraction_read ON legaltech.document_extractions;
+CREATE POLICY extraction_read ON legaltech.document_extractions FOR SELECT
+  USING (
+    firm_id = legaltech.firm_id()
+    AND legaltech.actor_role() IN ('abogado','auxiliar')
+    AND EXISTS (
+      SELECT 1 FROM legaltech.documents d
+      WHERE d.id = document_id AND d.firm_id = legaltech.firm_id()
+        AND legaltech.can_read_document(d.case_id, d.classification)
+    )
+  );
+
+DROP POLICY IF EXISTS extraction_write ON legaltech.document_extractions;
+CREATE POLICY extraction_write ON legaltech.document_extractions FOR INSERT
+  WITH CHECK (
+    firm_id = legaltech.firm_id()
+    AND extracted_by = legaltech.actor_id()
+    AND legaltech.actor_role() IN ('abogado','auxiliar')
+    AND EXISTS (
+      SELECT 1 FROM legaltech.documents d
+      WHERE d.id = document_id AND d.firm_id = legaltech.firm_id()
+        AND d.case_id = document_extractions.case_id
+        AND legaltech.can_read_document(d.case_id, d.classification)
+    )
+  );
+
+DROP POLICY IF EXISTS extraction_update ON legaltech.document_extractions;
+CREATE POLICY extraction_update ON legaltech.document_extractions FOR UPDATE
+  USING (
+    firm_id = legaltech.firm_id()
+    AND legaltech.actor_role() IN ('abogado','auxiliar')
+    AND EXISTS (
+      SELECT 1 FROM legaltech.documents d
+      WHERE d.id = document_id AND d.firm_id = legaltech.firm_id()
+        AND legaltech.can_read_document(d.case_id, d.classification)
+    )
+  )
+  WITH CHECK (
+    firm_id = legaltech.firm_id()
+    AND extracted_by = legaltech.actor_id()
+  );
+
+DROP POLICY IF EXISTS facts_read ON legaltech.analysis_facts;
+CREATE POLICY facts_read ON legaltech.analysis_facts FOR SELECT
+  USING (
+    firm_id = legaltech.firm_id()
+    AND legaltech.actor_role() IN ('abogado','auxiliar')
+    AND legaltech.can_read_document(case_id, classification)
+  );
+
+DROP POLICY IF EXISTS facts_insert ON legaltech.analysis_facts;
+CREATE POLICY facts_insert ON legaltech.analysis_facts FOR INSERT
+  WITH CHECK (
+    firm_id = legaltech.firm_id()
+    AND created_by = legaltech.actor_id()
+    AND reviewed_at IS NULL
+    AND legaltech.actor_role() IN ('abogado','auxiliar')
+    AND legaltech.can_read_document(case_id, classification)
+  );
+
+DROP POLICY IF EXISTS facts_review_update ON legaltech.analysis_facts;
+CREATE POLICY facts_review_update ON legaltech.analysis_facts FOR UPDATE
+  USING (
+    firm_id = legaltech.firm_id()
+    AND legaltech.actor_role() = 'abogado'
+    AND legaltech.is_member(case_id)
+  )
+  WITH CHECK (
+    firm_id = legaltech.firm_id()
+    AND legaltech.actor_role() = 'abogado'
+    AND legaltech.is_member(case_id)
+    AND reviewed_by = legaltech.actor_id()
+  );
+
+DROP POLICY IF EXISTS drafts_read ON legaltech.analysis_drafts;
+CREATE POLICY drafts_read ON legaltech.analysis_drafts FOR SELECT
+  USING (
+    firm_id = legaltech.firm_id()
+    AND legaltech.actor_role() IN ('abogado','auxiliar')
+    AND legaltech.can_read_document(case_id, classification)
+  );
+
+DROP POLICY IF EXISTS drafts_insert ON legaltech.analysis_drafts;
+CREATE POLICY drafts_insert ON legaltech.analysis_drafts FOR INSERT
+  WITH CHECK (
+    firm_id = legaltech.firm_id()
+    AND created_by = legaltech.actor_id()
+    AND status = 'borrador'
+    AND legaltech.actor_role() = 'abogado'
+    AND legaltech.is_member(case_id)
+  );
+
+DROP POLICY IF EXISTS drafts_update ON legaltech.analysis_drafts;
+CREATE POLICY drafts_update ON legaltech.analysis_drafts FOR UPDATE
+  USING (
+    firm_id = legaltech.firm_id()
+    AND legaltech.actor_role() = 'abogado'
+    AND legaltech.is_member(case_id)
+  )
+  WITH CHECK (
+    firm_id = legaltech.firm_id()
+    AND legaltech.actor_role() = 'abogado'
+    AND legaltech.is_member(case_id)
+  );
+
+DROP POLICY IF EXISTS snapshots_read ON legaltech.draft_evidence_snapshots;
+CREATE POLICY snapshots_read ON legaltech.draft_evidence_snapshots FOR SELECT
+  USING (
+    firm_id = legaltech.firm_id()
+    AND EXISTS (
+      SELECT 1 FROM legaltech.analysis_drafts d
+      WHERE d.id = draft_id AND d.firm_id = legaltech.firm_id()
+        AND legaltech.can_read_document(d.case_id, d.classification)
+    )
+  );
+
+DROP POLICY IF EXISTS snapshots_insert ON legaltech.draft_evidence_snapshots;
+CREATE POLICY snapshots_insert ON legaltech.draft_evidence_snapshots FOR INSERT
+  WITH CHECK (
+    firm_id = legaltech.firm_id()
+    AND legaltech.actor_role() = 'abogado'
+    AND EXISTS (
+      SELECT 1 FROM legaltech.analysis_drafts d
+      WHERE d.id = draft_id AND d.firm_id = legaltech.firm_id()
+        AND d.created_by = legaltech.actor_id()
+    )
+  );
+
+DROP POLICY IF EXISTS audit_read ON legaltech.audit_events;
+CREATE POLICY audit_read ON legaltech.audit_events FOR SELECT
+  USING (
+    firm_id = legaltech.firm_id()
+    AND (
+      legaltech.is_security_admin()
+      OR (legaltech.actor_role() = 'abogado' AND resource_type = 'case' AND legaltech.is_owner(nullif(resource_id, '')::uuid))
+    )
+  );
+
+DROP POLICY IF EXISTS audit_insert ON legaltech.audit_events;
+CREATE POLICY audit_insert ON legaltech.audit_events FOR INSERT
+  WITH CHECK (
+    firm_id = legaltech.firm_id()
+    AND (actor_id IS NULL OR actor_id = legaltech.actor_id())
+  );
+
+-- -----------------------------------------------------------------------------
+-- 9. INTEGRACIÓN CON SUPABASE STORAGE (BUCKET PRIVADO `legaltech-documents`)
+-- -----------------------------------------------------------------------------
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.schemata WHERE schema_name = 'storage') THEN
+    INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+    VALUES (
+      'legaltech-documents',
+      'legaltech-documents',
+      false,
+      5242880,
+      ARRAY[
+        'application/pdf',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'text/plain'
+      ]
+    )
+    ON CONFLICT (id) DO UPDATE
+      SET public = false,
+          file_size_limit = EXCLUDED.file_size_limit,
+          allowed_mime_types = EXCLUDED.allowed_mime_types;
+
+    EXECUTE $pol$
+      DROP POLICY IF EXISTS legaltech_storage_read ON storage.objects;
+      DROP POLICY IF EXISTS legaltech_storage_insert ON storage.objects;
+      CREATE POLICY legaltech_storage_read ON storage.objects
+        FOR SELECT TO authenticated USING (
+          bucket_id = 'legaltech-documents'
+          AND EXISTS (
+            SELECT 1 FROM legaltech.documents d
+            WHERE d.supabase_object_path = storage.objects.name
+              AND d.firm_id = legaltech.firm_id()
+              AND legaltech.can_read_document(d.case_id, d.classification)
+          )
+        );
+      -- No se autoriza INSERT/UPDATE/DELETE en Storage en esta fase.
+    $pol$;
+  END IF;
+END $$;
+
+-- -----------------------------------------------------------------------------
+-- 10. FUNCIONES RPC DE SALUD Y SINCRONIZACIÓN BIDIRECCIONAL CON SUPABASE
+-- -----------------------------------------------------------------------------
+
+-- Sólo diagnóstico mínimo; no expone expedientes, conteos globales o contenido.
+CREATE OR REPLACE FUNCTION legaltech.rpc_healthcheck()
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, legaltech AS $$
+  SELECT jsonb_build_object(
+    'schema', 'legaltech', 'version', '0.5.1',
+    'authenticated', auth.uid() IS NOT NULL,
+    'user_linked', legaltech.actor_id() IS NOT NULL,
+    'checked_at', now()
+  );
+$$;
+
+-- Las sincronizaciones globales permanecen prohibidas hasta existir un servicio
+-- con autenticación propia, políticas de autorización y plan de auditoría.
+CREATE OR REPLACE FUNCTION legaltech.rpc_sync_bundle(p_bundle jsonb)
+RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER
+SET search_path = pg_catalog, legaltech AS $$
+BEGIN
+  RAISE EXCEPTION '777 LEGALTECH: sincronización global deshabilitada (v0.5.1)'
+    USING ERRCODE = '42501';
+END $$;
+
+CREATE OR REPLACE FUNCTION legaltech.rpc_pull_state(p_firm_id uuid DEFAULT '00000000-0000-4000-8000-000000000777'::uuid)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY INVOKER
+SET search_path = pg_catalog, legaltech AS $$
+BEGIN
+  RAISE EXCEPTION '777 LEGALTECH: descarga global deshabilitada (v0.5.1)'
+    USING ERRCODE = '42501';
+END $$;
+
+CREATE OR REPLACE FUNCTION public.legaltech_healthcheck()
+RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER
+SET search_path = pg_catalog, legaltech AS $$
+  SELECT legaltech.rpc_healthcheck();
+$$;
+
+CREATE OR REPLACE FUNCTION public.legaltech_sync_bundle(p_bundle jsonb)
+RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER
+SET search_path = pg_catalog AS $$
+BEGIN
+  RAISE EXCEPTION '777 LEGALTECH: sincronización global deshabilitada (v0.5.1)'
+    USING ERRCODE = '42501';
+END $$;
+
+CREATE OR REPLACE FUNCTION public.legaltech_pull_state(p_firm_id uuid DEFAULT '00000000-0000-4000-8000-000000000777'::uuid)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY INVOKER
+SET search_path = pg_catalog AS $$
+BEGIN
+  RAISE EXCEPTION '777 LEGALTECH: descarga global deshabilitada (v0.5.1)'
+    USING ERRCODE = '42501';
+END $$;
+
+-- -----------------------------------------------------------------------------
+-- 11. PRIVILEGIOS Y EXPOSICIÓN AUTOMÁTICA DEL ESQUEMA EN SUPABASE POSTGREST
+-- -----------------------------------------------------------------------------
+
+REVOKE ALL ON SCHEMA legaltech FROM PUBLIC, anon;
+REVOKE ALL ON ALL TABLES IN SCHEMA legaltech FROM PUBLIC, anon;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA legaltech FROM PUBLIC, anon;
+REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA legaltech FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.legaltech_healthcheck() FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.legaltech_sync_bundle(jsonb) FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.legaltech_pull_state(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION legaltech.rpc_sync_bundle(jsonb) FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION legaltech.rpc_pull_state(uuid) FROM PUBLIC, anon, authenticated;
+
+-- Los usuarios autenticados deben seguir sujetos a RLS y a permisos por caso.
+GRANT USAGE ON SCHEMA legaltech TO authenticated;
+GRANT SELECT ON ALL TABLES IN SCHEMA legaltech TO authenticated;
+GRANT INSERT ON legaltech.clients, legaltech.cases, legaltech.case_members,
+  legaltech.documents, legaltech.document_versions, legaltech.case_events,
+  legaltech.deadlines, legaltech.privacy_records, legaltech.legal_sources,
+  legaltech.legal_passages, legaltech.case_legal_references,
+  legaltech.document_extractions, legaltech.analysis_facts,
+  legaltech.analysis_drafts, legaltech.draft_evidence_snapshots TO authenticated;
+GRANT UPDATE ON legaltech.clients, legaltech.case_members, legaltech.deadlines,
+  legaltech.legal_sources, legaltech.document_extractions,
+  legaltech.analysis_facts, legaltech.analysis_drafts TO authenticated;
+GRANT DELETE ON legaltech.case_members, legaltech.legal_passages TO authenticated;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA legaltech TO authenticated;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA legaltech TO authenticated;
+-- Sobreponerse a la concesión general anterior para funciones globales bloqueadas.
+REVOKE EXECUTE ON FUNCTION legaltech.rpc_sync_bundle(jsonb) FROM authenticated;
+REVOKE EXECUTE ON FUNCTION legaltech.rpc_pull_state(uuid) FROM authenticated;
+GRANT EXECUTE ON FUNCTION public.legaltech_healthcheck() TO authenticated;
+-- No modificar globalmente 'authenticator' ni exponer legaltech por defecto.
+-- Configurar esquemas expuestos de forma explícita en el panel de Supabase.
+
+COMMIT;
