@@ -54,3 +54,7 @@ verify_jwt = true
 
 [functions.lt46-import-pdf]
 verify_jwt = true
+
+# Daily digest: called by pg_cron with a Vault-held key checked by lt47_worker.
+[functions.lt47-email-digest]
+verify_jwt = false
