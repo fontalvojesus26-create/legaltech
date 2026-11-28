@@ -34,7 +34,9 @@ export function createDigestHandler({url,serviceKey,resendKey,from,portalUrl,fet
   const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
   if(request.method!=='POST'||request.headers.has('origin'))return reply({error:'Servicio reservado al despacho programado'},403);
   if(!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url)||!serviceKey)return reply({error:'Configuración no disponible'},503);
-  if(!resendKey||!/^re_[A-Za-z0-9_]{10,200}$/.test(resendKey))return reply({error:'Falta RESEND_API_KEY'},503);
+  if(!resendKey)return reply({error:'Falta RESEND_API_KEY'},503);
+  if(!/^re_[A-Za-z0-9_-]{10,200}$/.test(resendKey.trim()))return reply({error:'RESEND_API_KEY no tiene el formato re_...'},503);
+  resendKey=resendKey.trim();
   let key;
   try{const raw=await request.text();if(raw.length>500)return reply({error:'Solicitud inválida'},400);key=JSON.parse(raw).key;}catch{return reply({error:'Solicitud inválida'},400);}
   if(typeof key!=='string'||!/^[a-f0-9]{64}$/.test(key))return reply({error:'Solicitud inválida'},400);
