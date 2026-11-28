@@ -37,3 +37,24 @@ verify_jwt = false
 
 [functions.lt26-incorporate-pdf]
 verify_jwt = true
+
+# Authenticates each request against a private, expiring job secret.
+[functions.lt35-staff-invite]
+verify_jwt = false
+
+# Retired one-off functions: deployed copies only answer 410 Gone.
+[functions.lt-admin-email-fix]
+verify_jwt = true
+
+[functions.lt17-provision-demo]
+verify_jwt = true
+
+[functions.legaltech-import-20261029]
+verify_jwt = true
+
+[functions.lt46-import-pdf]
+verify_jwt = true
+
+# Daily digest: called by pg_cron with a Vault-held key checked by lt47_worker.
+[functions.lt47-email-digest]
+verify_jwt = false
