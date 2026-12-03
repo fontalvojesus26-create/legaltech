@@ -91,6 +91,47 @@ async function renderGlobalDeadlineBoard(){
  if(rows.length>15)target.append(el('p','Se muestran 15 avisos. Consulta la agenda para ver todos.','muted'));
  if(!rows.length)target.append(el('p','No hay avisos de términos visibles.','muted'));
 }
+const refreshDeadlineViews=()=>Promise.all([renderDeadlines(),renderGlobalDeadlineBoard()]);
+function deadlineRevisionPanel(d,canRectify){
+ const panel=el('details','','detail'),history=el('div','','list');
+ panel.append(el('summary','Historial de fechas'),history);
+ panel.addEventListener('toggle',()=>{if(!panel.open)return;safe(async()=>{
+  const data=await state.client.manualDeadline({action:'history',id:d.id});
+  if(!panel.isConnected)return;
+  history.replaceChildren();
+  if(!data.entries.length)history.append(el('p','Sin rectificaciones registradas.','small muted'));
+  else if(data.revision>data.entries.length)history.append(el('p','Se muestran las 50 rectificaciones más recientes.','small muted'));
+  for(const h of data.entries){
+   const entry=el('div','','item');
+   entry.append(el('p',`Rectificación ${h.revision} · ${new Date(h.created_at).toLocaleString('es-CO',{timeZone:'America/Bogota'})}`),
+    el('p',`Fecha base: ${h.previous_trigger_on} → ${h.new_trigger_on} · Vencimiento: ${h.previous_due_on} → ${h.new_due_on}`,'small'),
+    el('p',h.previous_reviewed_at?'La revisión anterior quedó sin efecto.':'No había revisión anterior.','small'),
+    el('p',h.reason,'small'));
+   history.append(entry);
+  }
+ });});
+ if(canRectify){
+  const form=el('form','','detail');
+  const field=(title,input)=>{const label=el('label',title);label.append(input);form.append(label);return input;};
+  const trigger=field('Nueva fecha base',el('input'));trigger.type='date';trigger.value=d.trigger_on;trigger.required=true;
+  const due=field('Nuevo vencimiento propuesto',el('input'));due.type='date';due.value=d.due_on;due.required=true;
+  const why=field('Motivo de la rectificación',el('textarea'));why.minLength=15;why.maxLength=500;why.required=true;
+  const submit=el('button','Guardar rectificación');submit.type='submit';
+  form.prepend(el('p','Este cambio conserva las fechas anteriores y deja el término pendiente de revisión.','small muted'));
+  form.append(submit);panel.append(form);
+  let attempt=null;
+  form.addEventListener('submit',event=>{event.preventDefault();if(submit.disabled)return;
+   submit.disabled=true;safe(async()=>{try{
+    const data={action:'rectify',id:d.id,revision:d.date_revision,triggerOn:trigger.value,dueOn:due.value,reason:why.value.trim()};
+    const signature=JSON.stringify(data);
+    if(attempt?.signature!==signature)attempt={signature,id:crypto.randomUUID()};
+    await state.client.manualDeadline({...data,request:attempt.id});
+    await refreshDeadlineViews();notice('Rectificación registrada. Falta revisar las fechas vigentes.');
+   }finally{submit.disabled=false;}});
+  });
+ }
+ return panel;
+}
 let deadlineRequest=0;
 async function renderDeadlines(){
  const request=++deadlineRequest, id=formValue('deadline-case'), select=$('deadline-notification');
@@ -112,8 +153,11 @@ async function renderDeadlines(){
   if(d.accountable_lawyer_id)item.append(el('p',`Responsable: ${d.accountable?.display_name||'abogado titular registrado'}`,'small'));
   item.append(el('p',d.completed_at?'Cumplido':d.reviewed_at?'Revisado por abogado':'Pendiente de revisión','small'));
   if(d.completed_at&&d.completion_note)item.append(el('p',d.completion_note,'small muted'));
-  if(d.reviewed_at&&!d.completed_at && state.staff.role==='abogado'){const note=el('input');note.placeholder='Constancia de cumplimiento (mínimo 5 caracteres)';const b=el('button','Cerrar término');b.addEventListener('click',()=>safe(async()=>{await state.client.closeDeadline({id:d.id,note:note.value});await Promise.all([renderDeadlines(),renderGlobalDeadlineBoard()]);}));item.append(note,b);}
-  if(!d.reviewed_at&&state.staff.role==='abogado'){const b=el('button','Registrar revisión');b.addEventListener('click',async()=>safe(async()=>{await state.client.reviewDeadline(d.id);await Promise.all([renderDeadlines(),renderGlobalDeadlineBoard()]);}));item.append(b);}
+  const linked=!!d.notification_id&&Number.isSafeInteger(d.date_revision);
+  const owner=state.staff.role==='abogado'&&state.cases.some(c=>c.id===id&&c.owner_id===state.staff.user_id);
+  if(d.reviewed_at&&!d.completed_at && state.staff.role==='abogado'&&(!linked||owner)){const note=el('input');note.placeholder='Constancia de cumplimiento (mínimo 5 caracteres)';const b=el('button','Cerrar término');b.addEventListener('click',()=>safe(async()=>{if(linked)await state.client.manualDeadline({action:'close',id:d.id,revision:d.date_revision,reason:note.value});else await state.client.closeDeadline({id:d.id,note:note.value});await Promise.all([renderDeadlines(),renderGlobalDeadlineBoard()]);}));item.append(note,b);}
+  if(!d.reviewed_at&&state.staff.role==='abogado'&&(!linked||owner)){const b=el('button','Registrar revisión');b.addEventListener('click',async()=>safe(async()=>{if(linked)await state.client.manualDeadline({action:'review',id:d.id,revision:d.date_revision});else await state.client.reviewDeadline(d.id);await refreshDeadlineViews();}));item.append(b);}
+  if(linked)item.append(deadlineRevisionPanel(d,owner&&!d.completed_at));
   $('deadline-list').append(item);
  }
 }

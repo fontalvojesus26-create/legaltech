@@ -93,6 +93,15 @@ try{
  const [deadline]=await req(rest,'/lt6_deadlines?select=notification_id,accountable_lawyer_id,trigger_on,completed_by&id=eq.'+f.deadline,'GET',undefined,verified.access_token);
  assert.deepEqual(deadline,{notification_id:f.eventId,accountable_lawyer_id:f.account,trigger_on:'2030-02-06',completed_by:f.account});
  console.log('Restauración real local: propuesta conserva la notificación, fecha base, responsable y constancia de quien cerró.');
+ const [revised]=await req(rest,'/lt6_deadlines?select=date_revision,notification_id,trigger_on,due_on,reviewed_by,completed_by&id=eq.'+f.revisable,'GET',undefined,verified.access_token);
+ assert.deepEqual(revised,{date_revision:1,notification_id:f.eventId,trigger_on:'2030-02-07',due_on:'2030-02-11',reviewed_by:f.account,completed_by:f.account});
+ const history=await req(rest,'/rpc/lt50_manual_deadline','POST',{p_action:'history',p_id:f.revisable},verified.access_token);
+ assert.equal(history.revision,1);
+ assert.equal(history.entries.length,1);
+ assert.equal(history.entries[0].previous_reviewed_by,f.account);
+ assert.equal(history.entries[0].previous_trigger_on,'2030-02-06');
+ console.log('Restauración real local: versión vigente y revisión anterior conservadas con la notificación original.');
+
  const rows=await req(rest,'/lt6_documents?select=id,sha256,object_path&id=eq.'+f.doc,'GET',undefined,verified.access_token);
  assert.deepEqual(rows,[{id:f.doc,sha256:f.expected,object_path:f.path}]);
  const bytes=await req(storage,'/object/authenticated/777-legaltech-v06/'+f.path,'GET',undefined,verified.access_token);

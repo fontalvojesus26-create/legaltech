@@ -41,7 +41,7 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 | 31 | Proponer término con origen, soporte y responsable | V | B: secretaría propone fecha base y vencimiento sin cálculo automático, enlaza la notificación, verifica el PDF y ve al abogado titular responsable. La revisión del abogado es separada. S conserva los vínculos tras restaurar. |
 | 32 | Cotejar cálculo manual | N | Falta una matriz de fechas previamente validada por jurisdicción. El término ficticio del ensayo no tiene efecto jurídico. |
 | 33 | Reservar validación al abogado | V | S: secretaría y auxiliar ven la propuesta, pero no pueden guardar una revisión; el abogado la registra con autor y hora. B: secretaría ve el resultado sin controles de revisión o cierre. |
-| 34 | Rectificar y solicitar nueva revisión | P | T cubre rectificación local. El [criterio de rectificación](RECTIFICACION_TERMINOS_PILOTO.md) especifica cómo conservar las fechas y evitar aprobaciones de una versión anterior; falta implementarlo y probarlo en el portal conectado. |
+| 34 | Rectificar y solicitar nueva revisión | V | S y B, con propuestas manuales enlazadas: titular rectifica sin modificar el soporte. Solo la fecha vigente aparece en agenda; la anterior queda en el historial. Una revisión o un cierre de otra versión se rechaza. S restaura ambas etapas del registro. Ver [alcance](RECTIFICACION_TERMINOS_PILOTO.md). |
 | 35 | Alertar vencimiento y registrar cierre | V | B muestra el aviso de término vencido en la agenda, lo abre desde su fecha y confirma que desaparece al cerrar con constancia. No prueba avisos externos. |
 | 36 | Crear tarea con expediente, responsable y plazo | V | S crea tarea pendiente con auxiliar asignado y plazo ficticio. |
 | 37 | Mostrar tarea a su responsable | V | S comprueba que la cuenta asignada lee la tarea vigente. |
@@ -64,7 +64,7 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 - Commit de código: [`5e1283364b6d2bea5191898bba8796d48c3f9992`](https://github.com/fontalvojesus26-create/legaltech/commit/5e1283364b6d2bea5191898bba8796d48c3f9992). Se documenta aquí después de la prueba; la huella corresponde a ese commit, no a esta acta.
 - SHA-256 del paquete desconectado, generado dos veces: `c8a33bcfe1143e89f315a7ac5000b61b90aa8b95d300fa3cecff6b1d7fbb5fca`. El paquete no habilita producción.
 - Desde el commit exacto, a 390 px: segundo inicio de sesión con carga lenta, TOTP, flujos de expedientes y restauración con datos ficticios. La misma versión de código también pasó la comprobación local a 1280 px.
-- Resultado de esta matriz: **39 V, 9 P, 2 N**. Continúan pendientes la prueba en alojamiento, la aceptación por el despacho y la aprobación del piloto.
+- Resultado de esta matriz: **40 V, 8 P, 2 N**. Continúan pendientes la prueba en alojamiento, la aceptación por el despacho y la aprobación del piloto.
 
 ## Qué se verifica a continuación
 

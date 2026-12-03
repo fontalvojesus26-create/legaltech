@@ -455,6 +455,19 @@ export function createRemoteClient(rawConfig,fetchFn=fetch){
    if(notificationId!==null&&(!uuidPattern.test(notificationId)||!triggerOn||dueOn<triggerOn))throw Error('Seleccione una notificación válida y revise la fecha base y el vencimiento');
    return api('/rest/v1/lt6_deadlines?select=id,title,due_on',{method:'POST',headers:{Prefer:'return=representation'},body:{firm_id:firmId,case_id:caseId,title:title.trim(),due_on:dueOn,trigger_on:triggerOn,notification_id:notificationId,rule_reference:ruleReference.trim(),created_by:session.user.id}});
   },
+  async manualDeadline({action,id,revision=null,request=null,triggerOn=null,dueOn=null,reason=null}){
+   if(!uuidPattern.test(id)||!['history','review','rectify','close'].includes(action))throw Error('Término manual inválido');
+   if(action!=='history'&&(!Number.isSafeInteger(revision)||revision<0))throw Error('Vuelve a abrir la versión vigente del término');
+   if(action==='rectify'&&(!uuidPattern.test(request)||!validDate(triggerOn)||!validDate(dueOn)||dueOn<triggerOn||typeof reason!=='string'||reason.trim().length<15||reason.trim().length>500))throw Error('Revisa las fechas y describe el motivo en 15 a 500 caracteres');
+   if(action==='close'&&(typeof reason!=='string'||reason.trim().length<5||reason.trim().length>500))throw Error('Registra una constancia de 5 a 500 caracteres');
+   const body={p_action:action,p_id:id};
+   if(action!=='history')body.p_revision=revision;
+   if(action==='close')body.p_reason=reason.trim();
+   if(action==='rectify')Object.assign(body,{p_request:request,p_trigger_on:triggerOn,p_due_on:dueOn,p_reason:reason.trim()});
+   const result=await api('/rest/v1/rpc/lt50_manual_deadline',{method:'POST',body});
+   if(!Number.isSafeInteger(result?.revision)||(action==='history'&&!Array.isArray(result.entries)))throw Error('No se pudo confirmar la versión del término');
+   return result;
+  },
   async reviewDeadline(id){
    if(!uuidPattern.test(id))throw Error('Término inválido');
    return api(`/rest/v1/lt6_deadlines?id=eq.${encode(id)}&select=id,reviewed_by,reviewed_at`,{method:'PATCH',headers:{Prefer:'return=representation'},body:{reviewed_by:session.user.id,reviewed_at:new Date().toISOString()}});

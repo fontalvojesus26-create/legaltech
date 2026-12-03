@@ -4,7 +4,7 @@ import {prepareStagingSchema,adaptMigration} from '../tools/qa/staging-schema.mj
 
 test('el esquema de ensayo excluye aprovisionamiento piloto, tareas remotas y retiro histórico, sin perder controles',async()=>{
   const steps=await prepareStagingSchema();
-  assert.equal(steps.length,49);
+  assert.equal(steps.length,50);
   assert.equal(steps.filter(s=>s.adapted).length,4);
   const get=prefix=>steps.find(s=>s.name.startsWith(prefix)).sql;
   assert.doesNotMatch(get('20261030011202'),/INSERT INTO public\.lt6_firms\(id,name\) VALUES/);
@@ -29,7 +29,7 @@ test('el proyecto local se prepara en un directorio nuevo sin versión enlazada,
     assert.match(config,/enable_signup = false/);
     assert.match(config,/\[db.seed\]\nenabled = false/);
     assert.doesNotMatch(config,/wwiyzwsgtwctuyxgjyjj|jwt_secret|service_role/);
-    assert.equal((await readdir(join(workspace,'supabase','migrations'))).length,49);
+    assert.equal((await readdir(join(workspace,'supabase','migrations'))).length,50);
   }finally{
     await rm(workspace,{recursive:true,force:true});
   }

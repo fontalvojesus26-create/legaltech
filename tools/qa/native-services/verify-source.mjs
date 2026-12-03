@@ -180,6 +180,52 @@ async function verifyRoleWorkflow(owner,ownerToken){
    assert.deepEqual(await call(rest,reviewPath,'GET',undefined,staffToken),[reviewed]);
   }
   console.log('Validación acreditada: secretaría y auxiliar pueden leer la propuesta, no aprobarla; el abogado deja autor y hora visibles para ambas cuentas.');
+  const revisable=randomUUID(), rpc='/rpc/lt50_manual_deadline';
+  const rectification={p_action:'rectify',p_id:revisable,p_revision:0,p_request:randomUUID(),
+    p_trigger_on:'2030-02-07',p_due_on:'2030-02-11',p_reason:'Corrección de la fecha ficticia con soporte'};
+  const inspect={p_action:'history',p_id:revisable};
+  const visibleRevision='/lt6_deadlines?select=date_revision,notification_id,trigger_on,due_on,reviewed_by,reviewed_at&id=eq.'+revisable;
+  const linkedReview={p_action:'review',p_id:revisable,p_revision:0};
+  await assert.rejects(call(rest,'/lt6_deadlines','POST',{...proposal,id:randomUUID(),date_revision:1},auxToken),/HTTP 400 23514/);
+  await call(rest,'/lt6_deadlines','POST',{...proposal,id:revisable},auxToken);
+  for(const token of active.slice(2))await assert.rejects(call(rest,rpc,'POST',inspect,token),/HTTP 403 42501/);
+  for(const token of [auxToken,secToken]){
+    assert.deepEqual(await call(rest,rpc,'POST',inspect,token),{revision:0,entries:[]});
+    await assert.rejects(call(rest,rpc,'POST',rectification,token),/HTTP 403 42501/);
+  }
+  assert.deepEqual(await call(rest,rpc,'POST',linkedReview,ownerToken),{revision:0});
+  const [older]=await call(rest,visibleRevision,'GET',undefined,ownerToken);
+  assert.equal(older.reviewed_by,owner);
+  assert.deepEqual(await Promise.all([
+    call(rest,rpc,'POST',rectification,ownerToken),call(rest,rpc,'POST',rectification,ownerToken)
+  ]),[{revision:1},{revision:1}]);
+  const [pendingRevision]=await call(rest,visibleRevision,'GET',undefined,secToken);
+  assert.deepEqual(pendingRevision,{date_revision:1,notification_id:eventId,trigger_on:'2030-02-07',due_on:'2030-02-11',reviewed_by:null,reviewed_at:null});
+  const agendaVersion=async from=>call(rest,'/rpc/lt15_agenda_list','POST',{
+    p_from:from,p_to:from,p_case:cid,p_mine:false,p_kind:'termino'
+  },secToken);
+  assert.equal((await agendaVersion(due)).filter(t=>t.source_id===revisable).length,0);
+  const activeTerm=(await agendaVersion(rectification.p_due_on)).filter(t=>t.source_id===revisable);
+  assert.equal(activeTerm.length,1);
+  assert.equal(activeTerm[0].unreviewed,true);
+  await assert.rejects(call(rest,rpc,'POST',linkedReview,ownerToken),/HTTP (?:409|500) 40001/);
+  await assert.rejects(call(rest,'/lt6_deadlines?id=eq.'+revisable,'PATCH',{reviewed_by:owner,reviewed_at:reviewStamp},ownerToken),/HTTP 403 42501/);
+  const revisionHistory=await call(rest,rpc,'POST',inspect,secToken);
+  assert.equal(revisionHistory.entries.length,1);
+  assert.equal(revisionHistory.entries[0].previous_due_on,due);
+  assert.equal(revisionHistory.entries[0].previous_trigger_on,'2030-02-06');
+  assert.equal(revisionHistory.entries[0].previous_reviewed_by,owner);
+  assert.equal(revisionHistory.entries[0].previous_reviewed_at,older.reviewed_at);
+  assert.equal(revisionHistory.entries[0].reason,rectification.p_reason);
+  assert.deepEqual(await call(rest,rpc,'POST',{...linkedReview,p_revision:1},ownerToken),{revision:1});
+  assert.equal((await call(rest,visibleRevision,'GET',undefined,secToken))[0].reviewed_by,owner);
+  const closeRevision={...linkedReview,p_action:'close',p_revision:1,p_reason:'Cierre de la rectificación ficticia'};
+  await assert.rejects(call(rest,rpc,'POST',{...closeRevision,p_revision:0},ownerToken),/HTTP (?:409|500) 40001/);
+  await assert.rejects(call(rest,'/lt6_deadlines?id=eq.'+revisable,'PATCH',{completed_by:owner,completed_at:new Date().toISOString(),
+    completion_note:closeRevision.p_reason},ownerToken),/HTTP 403 42501/);
+  assert.deepEqual(await call(rest,rpc,'POST',closeRevision,ownerToken),{revision:1});
+  await assert.rejects(call(rest,rpc,'POST',{...rectification,p_revision:1,p_request:randomUUID()},ownerToken),/HTTP 403 42501/);
+  console.log('Rectificación de término: una única versión vigente, historial y revisión anterior conservados, revisión obsoleta rechazada.');
   const task=randomUUID(), title='Cotejar notificación de prueba';
   const taskData={task_id:task,firm_id:firm,case_id:cid,assignee_id:aux.id,title,due_on:due};
   await call(rest,'/lt14_task_versions','POST',{...taskData,change_note:'Asignación ficticia',created_by:owner},ownerToken);
@@ -273,7 +319,7 @@ async function verifyRoleWorkflow(owner,ownerToken){
   assert.deepEqual(await call(rest,'/lt6_cases?select=id','GET',undefined,secToken),[{id:cid}]);
   assert.deepEqual(await versions(auxToken),[]);
   console.log('Cinco cuentas con TOTP y dos firmas: visibilidad por rol y clasificación, descarga autorizada, notificación, término revisado y cerrado, tarea completada y retiro efectivo de asignación sin afectar a secretaría.');
-  return {hearing:hearingEvidence,eventId,deadline,staff:{email:sec.email,password:sec.password,totpSecret:sec.totpSecret},
+  return {hearing:hearingEvidence,eventId,deadline,revisable,staff:{email:sec.email,password:sec.password,totpSecret:sec.totpSecret},
     assistant:{id:aux.id,email:aux.email,password:aux.password,totpSecret:aux.totpSecret}};
  }finally{
   await Promise.all(active.map(token=>logout(token)));
@@ -308,7 +354,7 @@ try{
  const bytes=await call(store,'/object/authenticated/777-legaltech-v06/'+path,'GET',undefined,verified.access_token);
  assert.deepEqual(bytes,file);
  assert.equal(createHash('sha256').update(bytes).digest('hex'),expected);
- const {hearing,eventId,deadline,staff,assistant}=await verifyRoleWorkflow(account.id,verified.access_token);
+ const {hearing,eventId,deadline,revisable,staff,assistant}=await verifyRoleWorkflow(account.id,verified.access_token);
  const from=new Date(Date.now()-86400000).toISOString(), until=new Date(Date.now()+86400000).toISOString();
  await assert.rejects(call(rest,'/rpc/lt21_access_report','POST',{p_from:from,p_until:until},verified.access_token),/HTTP 403 42501/);
  await assert.rejects(call(rest,'/rpc/lt36_team_access','POST',{p_action:'history'},verified.access_token),/HTTP 403 42501/);
@@ -387,6 +433,6 @@ try{
     '${importedPath}','${importedSha}',${imported.length},1,'disponible',now(),'${account.id}'
   FROM public.lt11_case_registry r WHERE r.case_id='${cid}';`);
  await call(store,'/object/777-legaltech-sentencias/'+importedPath,'POST',imported,admin);
- if(process.env.QA_FIXTURE)await writeFile(process.env.QA_FIXTURE,JSON.stringify({email,password,totpSecret:factor.totp.secret,doc,cid,path,expected,account:account.id,hearing,eventId,deadline,staff,assistant,docket,secondImportedCase,incompleteCase,imported:{id:importedId,path:importedPath,sha:importedSha}}),{mode:0o600,flag:'wx'});
+ if(process.env.QA_FIXTURE)await writeFile(process.env.QA_FIXTURE,JSON.stringify({email,password,totpSecret:factor.totp.secret,doc,cid,path,expected,account:account.id,hearing,eventId,deadline,revisable,staff,assistant,docket,secondImportedCase,incompleteCase,imported:{id:importedId,path:importedPath,sha:importedSha}}),{mode:0o600,flag:'wx'});
  console.log('Flujo real de servicios locales: dos accesos, TOTP, expediente visible tras registrar entrada, PDF privado enviado y descargado con SHA-256 íntegra.');
 }catch(e){console.error('Flujo de servicios locales no completado:',String(e.message??e).split('\n')[0]);process.exitCode=1;}
