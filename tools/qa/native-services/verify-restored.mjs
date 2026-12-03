@@ -39,6 +39,14 @@ try{
   const clients=await req(rest,'/lt6_clients?select=id,display_name,privacy_basis&id=eq.'+browserCreated.clientId,'GET',undefined,verified.access_token);
   assert.deepEqual(clients,[{id:browserCreated.clientId,display_name:browserCreated.clientName,privacy_basis:'pendiente'}]);
   console.log('Restauración real local: cliente y expediente dados de alta en el navegador conservan vinculación, titular y tratamiento pendiente.');
+  const changes=await req(rest,'/rpc/lt36_team_access','POST',{p_action:'history'},verified.access_token);
+  assert.deepEqual(changes.map(x=>[x.active,x.actor_email,x.target_email,x.note]),[
+   [true,f.email,'qa-rol-2@example.invalid','Reactivación de cuenta ficticia para auditoría'],
+   [false,f.email,'qa-rol-2@example.invalid','Suspensión de cuenta ficticia para auditoría'],
+  ]);
+  assert.ok(changes.every(x=>Number.isFinite(Date.parse(x.occurred_at))));
+  console.log('Restauración real local: bitácora conserva estado, responsable, cuenta afectada, hora y motivo.');
+
  }
  const hearings=await req(rest,'/lt46_hearing_versions?hearing_id=eq.'+f.hearing.id+'&order=revision.asc','GET',undefined,verified.access_token);
  assert.deepEqual(hearings.map(x=>[x.id,x.created_by,x.starts_at,x.status]),f.hearing.history);

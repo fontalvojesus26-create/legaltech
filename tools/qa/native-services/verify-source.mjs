@@ -226,6 +226,15 @@ try{
  assert.deepEqual(bytes,file);
  assert.equal(createHash('sha256').update(bytes).digest('hex'),expected);
  const hearing=await verifyRoleWorkflow(account.id,verified.access_token);
+ const from=new Date(Date.now()-86400000).toISOString(), until=new Date(Date.now()+86400000).toISOString();
+ await assert.rejects(call(rest,'/rpc/lt21_access_report','POST',{p_from:from,p_until:until},verified.access_token),/HTTP 403 42501/);
+ await assert.rejects(call(rest,'/rpc/lt36_team_access','POST',{p_action:'history'},verified.access_token),/HTTP 403 42501/);
+
+ // Keep operational role tests on a regular lawyer. Give only the test portal
+ // account its actual administrative entitlement after those tests.
+ seed(`INSERT INTO lt_private.lt17_access_grants(user_id,firm_id,access_role)
+       VALUES ('${account.id}','${firm}','administrador')`);
+
  await logout(verified.access_token);
  if(process.env.QA_FIXTURE)await writeFile(process.env.QA_FIXTURE,JSON.stringify({email,password,totpSecret:factor.totp.secret,doc,cid,path,expected,account:account.id,hearing}),{mode:0o600,flag:'wx'});
  console.log('Flujo real de servicios locales: dos accesos, TOTP, expediente visible tras registrar entrada, PDF privado enviado y descargado con SHA-256 íntegra.');

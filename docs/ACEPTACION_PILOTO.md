@@ -48,8 +48,8 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 | 38 | Reasignar tarea y conciliar pendientes | V | S comprueba que pasan de auxiliar a secretaría en pendientes y agenda personal. B verifica las tres versiones y la constancia de cierre. |
 | 39 | Registrar avance y cerrar tarea con evidencia | V | S crea segunda revisión, agrega constancia de cotejo y comprueba el cierre leído por el abogado. |
 | 40 | Conciliar tablero de estados | P | B coteja un vencimiento antes y después del cierre. Falta reconciliar el tablero con múltiples fechas y estados. |
-| 41 | Verificar usuario y hora de acceso | P | S confirma que la entrada quedó registrada; falta consultar el reporte administrativo con usuario y hora. |
-| 42 | Registrar usuario, fecha y cambio crítico | P | PGL conserva la bitácora; falta cotejar contenido y responsables de una secuencia de cambios desde la vista operativa. |
+| 41 | Verificar usuario y hora de acceso | V | B comprueba usuario, ambas capas, hora de Bogotá, filtro y CSV en UTC. S rechaza la consulta del abogado sin atribución administrativa. |
+| 42 | Registrar usuario, fecha y cambio crítico | V | B comprueba la bitácora de suspensión y reactivación de cuenta ficticia; S verifica autor, persona afectada, hora y motivo tras la restauración. |
 | 43 | Interrumpir carga y evitar un estado engañoso | V | B corta la carga de Word antes de llegar a Storage y después de que Storage guarda el objeto. El portal no confirma hasta recuperar, y crea una sola versión por archivo. |
 | 44 | Repetir en los equipos de la firma | P | B conecta Chrome de prueba en escritorio y en vistas móviles de 320 y 390 px. Faltan dispositivos y navegadores del equipo. |
 | 45 | Registrar defectos, prioridad y evidencia | P | La vista móvil conectada reveló y permitió corregir el desborde de la barra de acciones a 320 px. Falta cerrar la ronda con el equipo. |

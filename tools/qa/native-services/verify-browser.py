@@ -1,5 +1,6 @@
 """Exercise the actual portal against live, isolated services through a loopback test transport."""
 import base64
+import csv
 import hashlib
 import hmac
 import json
@@ -322,6 +323,53 @@ with sync_playwright() as playwright:
             assert docx.value.path().read_bytes() == word_bytes
         assert not interruptions
         print('Word conectado: cortes antes y después de guardar, sin éxito prematuro, una versión y recuperación byte a byte.')
+        open_view('access')
+        access_panel = page.locator('#access-report')
+        expect(access_panel).to_be_visible()
+        entries = page.locator('#access-list article')
+        own_entries = entries.filter(has_text=fixture['email'])
+        workspace_entry = own_entries.filter(has_text='Mesa de trabajo · MFA').first
+        expect(workspace_entry).to_contain_text('Bogotá')
+        expect(own_entries.filter(has_text='Portada · primera capa').first).to_be_visible()
+        expect(entries.filter(has_text='qa-rol-3@example.invalid')).to_have_count(0)
+        workspace_entry.get_by_text('Datos del registro').click()
+        expect(workspace_entry).to_contain_text('Apertura de portada:')
+        page.select_option('#access-stage', 'workspace_enter')
+        page.locator('#access-search-button').click()
+        expect(entries.filter(has_text='Portada · primera capa')).to_have_count(0)
+        with page.expect_download() as audit_csv:
+            page.locator('#access-download').click()
+        exported = list(csv.DictReader(audit_csv.value.path().read_text(encoding='utf-8-sig').splitlines()))
+        assert exported and all(row['Capa'] == 'Mesa de trabajo' for row in exported)
+        assert fixture['email'] in {row['Correo'] for row in exported}
+        assert 'qa-rol-3@example.invalid' not in {row['Correo'] for row in exported}
+        assert all(row['Fecha UTC'] and row['Identificador'] for row in exported)
+
+        open_view('team-access')
+        directory = page.locator('#team-access-list article')
+        admin_row = directory.filter(has_text=fixture['email'])
+        expect(admin_row.get_by_role('button', name='Tu acceso está protegido')).to_be_disabled()
+        target_email = 'qa-rol-2@example.invalid'
+        account_row = directory.filter(has_text=target_email)
+        expect(account_row).to_contain_text('Habilitado')
+        dialog = page.locator('#team-access-dialog')
+        for active, note, state, label in (
+                (False, 'Suspensión de cuenta ficticia para auditoría', 'Desactivado', 'Acceso desactivado'),
+                (True, 'Reactivación de cuenta ficticia para auditoría', 'Habilitado', 'Acceso habilitado')):
+            account_row.get_by_role('button', name='Gestionar acceso').click()
+            expect(dialog).to_contain_text(target_email)
+            page.locator('#team-access-active').set_checked(active)
+            page.fill('#team-access-note', note)
+            page.locator('#team-access-confirm').check()
+            dialog.get_by_role('button', name='Guardar estado').click()
+            expect(dialog).to_be_hidden()
+            expect(account_row).to_contain_text(state)
+            change = page.locator('#team-access-history article').filter(has_text=note)
+            expect(change).to_contain_text(label)
+            expect(change).to_contain_text(target_email)
+            expect(change).to_contain_text('Responsable · Abogado QA · ' + fixture['email'])
+        expect(page.locator('#team-access-history article')).to_have_count(2)
+        print('Administración conectada: dos capas y horas en el informe, CSV filtrado, suspensión y reactivación con autor y motivo.')
         page.locator('#logout').click()
         expect(page.locator('#gate-form')).to_be_visible()
         assert not errors and not prevented, (errors, prevented)
