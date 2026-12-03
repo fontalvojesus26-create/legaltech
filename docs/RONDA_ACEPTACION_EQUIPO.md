@@ -2,6 +2,8 @@
 
 **Estado: lista para ejecutar, no ejecutada por el equipo.** Esta ronda no habilita el uso con expedientes reales ni el lanzamiento. La [matriz de 50 pasos](ACEPTACION_PILOTO.md) distingue la evidencia ya obtenida de la que falta.
 
+El coordinador puede repartir las [fichas por rol](FICHAS_RONDA_PILOTO.md), que incluyen la hoja de evidencias para los pasos pendientes.
+
 ## Antes de empezar
 
 - La persona coordinadora registra enlace privado de pruebas, organización y referencia de la base aislada, commit exacto, hora en Bogotá y responsable de decisión. Si no se puede distinguir inequívocamente de producción, se suspende la ronda.
