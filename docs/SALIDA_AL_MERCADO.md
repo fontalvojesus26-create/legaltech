@@ -1,12 +1,12 @@
 # 777 Legaltech: control de salida al mercado
 
-Consulta la [matriz de 50 pasos de aceptación](ACEPTACION_PILOTO.md) para distinguir resultados verificados, parciales y pendientes.
+Consulta la [matriz de 50 pasos de aceptación](ACEPTACION_PILOTO.md) y el [guion de la ronda con el despacho](RONDA_ACEPTACION_EQUIPO.md). Los resultados técnicos locales no cuentan como aceptación del equipo.
 
 Ámbito inicial propuesto: producto para firmas colombianas. El piloto no autoriza tratar expedientes reales ni publicar el producto. La unidad de aprobación es la versión exacta, el entorno identificado y pruebas que se puedan repetir.
 
 | Puerta | Evidencia mínima | Estado inicial |
 |---|---|---|
-| 1. Piloto | Compilación limpia; acceso de dos capas; usuarios ficticios de abogado, auxiliar y secretaría; expediente completo con documentos, agenda, términos y continuidad; acta con defectos y responsable. | Pruebas locales ejecutadas. Aceptación en Supabase aislado pendiente. |
+| 1. Piloto | Compilación limpia; acceso de dos capas; usuarios ficticios de abogado, auxiliar y secretaría; expediente completo con documentos, agenda, términos y continuidad; acta con defectos y responsable. | Pruebas con servicios oficiales de Supabase ejecutadas en local. Pendientes entorno alojado separado y aceptación del equipo. |
 | 2. Producción | Entorno separado, permisos comprobados por firma, expediente y clasificación, almacenamiento privado, recuperación de respaldo ensayada, bitácora y respuesta a incidentes. | Pendiente. |
 | 3. Operación limitada | Equipo entrenado, responsable de soporte, alta y retiro de usuarios, control de cambios, aprobación interna y registro de incidencias y recuperación. | Pendiente. |
 | 4. Lanzamiento comercial | Producto y condiciones comerciales definidos; contrato y tratamiento de datos revisados; incorporación y salida de una firma probadas; soporte, versiones y reversión documentados; aprobación expresa de lanzamiento. | Pendiente. |
@@ -37,7 +37,7 @@ npm install --prefix "$qa_deps" --no-audit --no-fund --ignore-scripts @electric-
 LT_PGLITE="$qa_deps" node tools/qa/test-local-postgres.mjs
 ```
 
-El ensayo ejecuta los 45 pasos adaptados sobre PostgreSQL local con tablas y sesiones ficticias que representan Auth y Storage. Verifica que no haya contenedores públicos, que ambas capas sean necesarias y que los expedientes y documentos visibles coincidan con firma, rol, asignación y clasificación para cinco cuentas. Prueba el relevo entre secretaría, auxiliar y abogado: notificación, propuesta y revisión del término, tarea asignada y cierre. Restaura la copia local, compara huellas SHA-256 de nueve conjuntos de datos y vuelve a comprobar la visibilidad de los cinco perfiles. Los objetos de almacenamiento se representan por sus metadatos; no se prueban los archivos binarios en el proveedor alojado. No equivale a validar Auth, Storage, MFA de usuarios, respaldo o recuperación en Supabase alojado.
+El ensayo ejecuta el historial revisado y sus adaptaciones de prueba sobre PostgreSQL local con tablas y sesiones ficticias que representan Auth y Storage. Verifica que no haya contenedores públicos, que ambas capas sean necesarias y que los expedientes y documentos visibles coincidan con firma, rol, asignación y clasificación para cinco cuentas. Prueba el relevo entre secretaría, auxiliar y abogado: notificación, propuesta y revisión del término, tarea asignada y cierre. Restaura la copia local, compara huellas SHA-256 de nueve conjuntos de datos y vuelve a comprobar la visibilidad de los cinco perfiles. Los objetos de almacenamiento se representan por sus metadatos; no se prueban los archivos binarios en el proveedor alojado. No equivale a validar Auth, Storage, MFA de usuarios, respaldo o recuperación en Supabase alojado.
 
 ## Repetir la prueba local del navegador
 

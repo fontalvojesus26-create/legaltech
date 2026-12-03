@@ -12,7 +12,7 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 | 2 | Separar pruebas de producción | V | S usa servicios locales y archivos temporales, sin vinculación remota. |
 | 3 | Preparar casos, archivos y fechas ficticios | V | S y PGL crean firmas, cuentas, expedientes, PDF y fechas exclusivos de ensayo. |
 | 4 | Preparar cuentas por rol | V | S usa cinco cuentas: titular, auxiliar, secretaría, abogado no asignado y abogado de otra firma. |
-| 5 | Definir ejecución, revisión y evidencias | P | Los guiones y esta acta fijan evidencias; falta un responsable de aceptación operativa designado por la firma. |
+| 5 | Definir ejecución, revisión y evidencias | P | El [guion de la ronda](RONDA_ACEPTACION_EQUIPO.md) fija roles, evidencia y criterio de decisión. Falta designar al responsable operativo. |
 | 6 | Entrar a la primera capa | V | B abre la portada y comprueba su paso al segundo acceso. |
 | 7 | Impedir entrada de una cuenta inactiva o no autorizada | P | T simula el rechazo; falta activar y desactivar la cuenta de ensayo y repetir por los servicios oficiales. |
 | 8 | Completar doble factor con la misma cuenta | V | S y B verifican TOTP real y el registro de ambas sesiones. |
@@ -56,11 +56,11 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 | 46 | Resolver bloqueos y defectos de reserva | P | Pruebas de aislamiento local superadas; falta completar el inventario general y aplicar cierre sobre sus resultados. |
 | 47 | Confirmar correcciones y regresiones | P | Suite automatizada y navegador verificados; falta repetir después del último paquete de aceptación. |
 | 48 | Relevar un expediente entre tres roles | P | S acredita notificación, término, tarea y retiro de acceso; falta el mismo recorrido íntegro por la interfaz y con el equipo. |
-| 49 | Consolidar acta con evidencias y pendientes | P | Acta de trabajo inicial; requiere cerrar pendientes y vincular evidencia de la aceptación realizada. |
+| 49 | Consolidar acta con evidencias y pendientes | P | Se preparó la [plantilla de acta](RONDA_ACEPTACION_EQUIPO.md#acta-de-la-ronda). Falta ejecutar la ronda y adjuntar sus resultados. |
 | 50 | Aprobar piloto y decidir el paso a etapa 2 | N | Sin aprobación ni autorización de uso con expedientes reales. |
 
 ## Qué se verifica a continuación
 
 1. Actualizar esta matriz únicamente con evidencia reproducible. **P** no significa fallo, ni cuenta como verificación completa.
-2. Completar agenda, reasignación y bitácora en el portal conectado; después correr la aceptación guiada del equipo.
+2. Completar el relevo íntegro por la interfaz y ejecutar la ronda guiada cuando esté listo el entorno aislado para el equipo.
 3. Mantener separada la verificación del alojamiento, copias administradas y criterios comerciales. No trasladar ni cargar expedientes reales como sustituto de ninguna prueba.
