@@ -50,6 +50,13 @@ try{
   const source=await req(rest,'/lt11_source_rows?select=original_cells&case_id=eq.'+f.cid,'GET',undefined,verified.access_token);
   assert.deepEqual(source,[{original_cells:{origen:'Nombre sin modificar del informe QA'}}]);
   console.log('Restauración real local: dos versiones de la ficha y fila original separada e inalterada.');
+  const [relevo]=await req(rest,'/rpc/lt14_list_tasks','POST',{p_case:f.cid,p_query:'Cotejar notificación de secretaría en relevo QA'},verified.access_token);
+  assert.equal(relevo.status,'completada');
+  const handoff=await req(rest,'/lt14_task_versions?select=revision,created_by&task_id=eq.'+relevo.task_id+'&order=revision.asc','GET',undefined,verified.access_token);
+  assert.deepEqual(handoff,[{revision:1,created_by:f.account},{revision:2,created_by:f.assistant.id}]);
+  const removed=await req(rest,'/lt6_members?select=user_id&case_id=eq.'+f.cid+'&user_id=eq.'+f.assistant.id,'GET',undefined,verified.access_token);
+  assert.deepEqual(removed,[]);
+  console.log('Restauración real local: el historial del relevo conserva autores sin restaurar el acceso retirado.');
   const changes=await req(rest,'/rpc/lt36_team_access','POST',{p_action:'history'},verified.access_token);
   assert.deepEqual(changes.map(x=>[x.active,x.actor_email,x.target_email,x.note]),[
    [true,f.email,f.staff.email,'Reactivación de cuenta ficticia para auditoría'],

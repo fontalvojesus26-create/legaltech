@@ -273,7 +273,8 @@ async function verifyRoleWorkflow(owner,ownerToken){
   assert.deepEqual(await call(rest,'/lt6_cases?select=id','GET',undefined,secToken),[{id:cid}]);
   assert.deepEqual(await versions(auxToken),[]);
   console.log('Cinco cuentas con TOTP y dos firmas: visibilidad por rol y clasificación, descarga autorizada, notificación, término revisado y cerrado, tarea completada y retiro efectivo de asignación sin afectar a secretaría.');
-  return {hearing:hearingEvidence,eventId,deadline,staff:{email:sec.email,password:sec.password,totpSecret:sec.totpSecret}};
+  return {hearing:hearingEvidence,eventId,deadline,staff:{email:sec.email,password:sec.password,totpSecret:sec.totpSecret},
+    assistant:{id:aux.id,email:aux.email,password:aux.password,totpSecret:aux.totpSecret}};
  }finally{
   await Promise.all(active.map(token=>logout(token)));
  }
@@ -307,7 +308,7 @@ try{
  const bytes=await call(store,'/object/authenticated/777-legaltech-v06/'+path,'GET',undefined,verified.access_token);
  assert.deepEqual(bytes,file);
  assert.equal(createHash('sha256').update(bytes).digest('hex'),expected);
- const {hearing,eventId,deadline,staff}=await verifyRoleWorkflow(account.id,verified.access_token);
+ const {hearing,eventId,deadline,staff,assistant}=await verifyRoleWorkflow(account.id,verified.access_token);
  const from=new Date(Date.now()-86400000).toISOString(), until=new Date(Date.now()+86400000).toISOString();
  await assert.rejects(call(rest,'/rpc/lt21_access_report','POST',{p_from:from,p_until:until},verified.access_token),/HTTP 403 42501/);
  await assert.rejects(call(rest,'/rpc/lt36_team_access','POST',{p_action:'history'},verified.access_token),/HTTP 403 42501/);
@@ -358,6 +359,6 @@ try{
  INSERT INTO public.lt6_deadlines(firm_id,case_id,title,due_on,rule_reference,created_by,reviewed_by,reviewed_at,completed_by,completed_at,completion_note)
   SELECT '${firm}','${secondImportedCase}','Término histórico QA '||i,'2010-01-01'::date+i,'Simulación sin efecto jurídico',
    '${account.id}','${account.id}',now(),'${account.id}',now(),'Cierre del antecedente ficticio' FROM generate_series(1,305)i;`);
- if(process.env.QA_FIXTURE)await writeFile(process.env.QA_FIXTURE,JSON.stringify({email,password,totpSecret:factor.totp.secret,doc,cid,path,expected,account:account.id,hearing,eventId,deadline,staff,docket,secondImportedCase}),{mode:0o600,flag:'wx'});
+ if(process.env.QA_FIXTURE)await writeFile(process.env.QA_FIXTURE,JSON.stringify({email,password,totpSecret:factor.totp.secret,doc,cid,path,expected,account:account.id,hearing,eventId,deadline,staff,assistant,docket,secondImportedCase}),{mode:0o600,flag:'wx'});
  console.log('Flujo real de servicios locales: dos accesos, TOTP, expediente visible tras registrar entrada, PDF privado enviado y descargado con SHA-256 íntegra.');
 }catch(e){console.error('Flujo de servicios locales no completado:',String(e.message??e).split('\n')[0]);process.exitCode=1;}

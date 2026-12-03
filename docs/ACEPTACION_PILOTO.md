@@ -55,7 +55,7 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 | 45 | Registrar defectos, prioridad y evidencia | P | La vista móvil conectada reveló y permitió corregir el desborde de la barra de acciones a 320 px. Falta cerrar la ronda con el equipo. |
 | 46 | Resolver bloqueos y defectos de reserva | P | Pruebas de aislamiento local superadas; falta completar el inventario general y aplicar cierre sobre sus resultados. |
 | 47 | Confirmar correcciones y regresiones | P | Suite automatizada y navegador verificados; falta repetir después del último paquete de aceptación. |
-| 48 | Relevar un expediente entre tres roles | P | S acredita notificación, término, tarea y retiro de acceso; falta el mismo recorrido íntegro por la interfaz y con el equipo. |
+| 48 | Relevar un expediente entre tres roles | V | B: secretaría registra con soporte, el auxiliar coteja el mismo archivo y deja constancia, y el titular revisa y retira el acceso del auxiliar sin afectar a secretaría. S conserva el historial sin devolver el permiso; la ronda con el equipo sigue aparte. |
 | 49 | Consolidar acta con evidencias y pendientes | P | Se preparó la [plantilla de acta](RONDA_ACEPTACION_EQUIPO.md#acta-de-la-ronda). Falta ejecutar la ronda y adjuntar sus resultados. |
 | 50 | Aprobar piloto y decidir el paso a etapa 2 | N | Sin aprobación ni autorización de uso con expedientes reales. |
 
