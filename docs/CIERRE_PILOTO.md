@@ -29,3 +29,13 @@ Antes de usar los archivos, el operador comprueba de nuevo que la base está vac
 - Si un plazo informado contradice el manual o una fecha histórica posiblemente afectada no se ha cotejado, no usar esa fecha. Conservar el historial y preparar una revisión separada.
 - Mantener el candidato anterior y el [procedimiento de reversión](OPERACION_Y_RECUPERACION.md). El paquete del portal no revierte una base.
 - No usar este expediente de prueba para incorporaciones externas. Las puertas posteriores están en [salida al mercado](SALIDA_AL_MERCADO.md).
+
+## Reanudar la instalación de pruebas sin repetir cambios
+
+Obtener del proyecto aislado su historial actual de migraciones y guardarlo con la forma `{"migrations":[{"version":"…","name":"…"}]}`. Ejecutar:
+
+```sh
+node tools/qa/hosted-migration-checkpoint.mjs <ref-aislada> <carpeta-paquete> <historial.json>
+```
+
+El comando coteja el paquete con el historial SQL revisado de este checkout, exige una secuencia sin saltos y muestra el siguiente bloque. No se conecta, no aplica SQL, no sustituye una aprobación y no garantiza que la copia del historial esté actualizada. Ante un resultado incierto, volver a consultar al proveedor, verificar el destino y revisar el estado existente antes de decidir. No crear cuentas ni cargar expedientes, siquiera ficticios, si falta un bloque de esquema.
