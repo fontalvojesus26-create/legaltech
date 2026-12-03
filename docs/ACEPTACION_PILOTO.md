@@ -45,7 +45,7 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 | 35 | Alertar vencimiento y registrar cierre | V | B muestra el aviso de término vencido en la agenda, lo abre desde su fecha y confirma que desaparece al cerrar con constancia. No prueba avisos externos. |
 | 36 | Crear tarea con expediente, responsable y plazo | V | S crea tarea pendiente con auxiliar asignado y plazo ficticio. |
 | 37 | Mostrar tarea a su responsable | V | S comprueba que la cuenta asignada lee la tarea vigente. |
-| 38 | Reasignar tarea y conciliar pendientes | N | Falta verificar el cambio de responsable y su efecto en ambas vistas. |
+| 38 | Reasignar tarea y conciliar pendientes | V | S comprueba que pasan de auxiliar a secretaría en pendientes y agenda personal. B verifica las tres versiones y la constancia de cierre. |
 | 39 | Registrar avance y cerrar tarea con evidencia | V | S crea segunda revisión, agrega constancia de cotejo y comprueba el cierre leído por el abogado. |
 | 40 | Conciliar tablero de estados | P | B coteja un vencimiento antes y después del cierre. Falta reconciliar el tablero con múltiples fechas y estados. |
 | 41 | Verificar usuario y hora de acceso | P | S confirma que la entrada quedó registrada; falta consultar el reporte administrativo con usuario y hora. |

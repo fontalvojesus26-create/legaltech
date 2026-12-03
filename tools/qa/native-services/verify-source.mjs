@@ -55,11 +55,12 @@ async function verifyRoleWorkflow(owner,ownerToken){
   const loginPassword=randomBytes(24).toString('hex');
   const user=await call(a,'/admin/users','POST',{email:loginEmail,password:loginPassword,email_confirm:true},admin);
   assert.match(user.id,/^[a-f0-9-]{36}$/);
-  profiles.push({role,belongsTo,caseSeen,classes,id:user.id,email:loginEmail,password:loginPassword});
+  profiles.push({role,belongsTo,caseSeen,classes,id:user.id,email:loginEmail,password:loginPassword,
+    name:['Auxiliar QA','Secretaría QA','Abogado no asignado QA','Abogado segunda firma QA'][index]});
  }
  const other=profiles.at(-1);
  seed(`INSERT INTO public.lt6_firms(id,name) VALUES ('${otherFirm}','Segunda firma ficticia');
- ${profiles.map(q=>`INSERT INTO public.lt6_staff(user_id,firm_id,display_name,role) VALUES ('${q.id}','${q.belongsTo}','Cuenta ficticia','${q.role}');`).join('\n')}
+ ${profiles.map(q=>`INSERT INTO public.lt6_staff(user_id,firm_id,display_name,role) VALUES ('${q.id}','${q.belongsTo}','${q.name}','${q.role}');`).join('\n')}
  INSERT INTO public.lt6_clients(id,firm_id,display_name,created_by) VALUES ('${otherClient}','${otherFirm}','Segundo cliente ficticio','${other.id}');
  INSERT INTO public.lt6_cases(id,firm_id,client_id,title,specialty,owner_id) VALUES ('${otherCase}','${otherFirm}','${otherClient}','Expediente de la segunda firma','otro','${other.id}');
  ${profiles.slice(0,2).map(q=>`INSERT INTO public.lt6_members(firm_id,case_id,user_id,assigned_by) VALUES ('${firm}','${cid}','${q.id}','${owner}');`).join('\n')}`);
@@ -111,6 +112,42 @@ async function verifyRoleWorkflow(owner,ownerToken){
   assert.equal(completed[0].task_id,task);
   assert.equal(completed[0].status,'completada');
   assert.equal(completed[0].revision,2);
+  // An administrative task is visible to both assigned staff, but only its current
+  // assignee should receive it in their personal queue and personal calendar.
+  const transferId=randomUUID();
+  const transfer={task_id:transferId,firm_id:firm,case_id:cid,assignee_id:aux.id,
+    title:'Organizar constancia de ensayo',due_on:due,classification:'administrativo'};
+  const taskQueue=(token,user)=>call(rest,'/rpc/lt14_list_tasks','POST',
+    {p_case:cid,p_assignee:user,p_status:'pendiente'},token);
+  const myAgenda=token=>call(rest,'/rpc/lt15_agenda_list','POST',
+    {p_case:cid,p_mine:true,p_kind:'tarea',p_from:due,p_to:due},token);
+  const personalQueue=async(token,user,count)=>{
+   const [queue,agenda]=await Promise.all([taskQueue(token,user),myAgenda(token)]);
+   assert.deepEqual(queue.map(row=>row.task_id),count?[transferId]:[]);
+   assert.deepEqual(agenda.map(row=>row.source_id),count?[transferId]:[]);
+   return queue;
+  };
+  await call(rest,'/lt14_task_versions','POST',{...transfer,change_note:'Asignación administrativa original',created_by:owner},ownerToken);
+  const [original]=await personalQueue(auxToken,aux.id,1);
+  await personalQueue(secToken,sec.id,0);
+  await call(rest,'/lt14_task_versions','POST',{...transfer,assignee_id:sec.id,previous_id:original.id,
+    change_note:'Reasignación a secretaría',created_by:owner},ownerToken);
+  await personalQueue(auxToken,aux.id,0);
+  const [reassigned]=await personalQueue(secToken,sec.id,1);
+  assert.equal(reassigned.assignee_id,sec.id);
+  assert.equal(reassigned.revision,2);
+  assert.equal(reassigned.previous_id,original.id);
+  const history=await call(rest,'/lt14_task_versions?select=revision,assignee_id,created_by,change_note&task_id=eq.'+
+    transferId+'&order=revision.asc','GET',undefined,ownerToken);
+  assert.deepEqual(history,[
+    {revision:1,assignee_id:aux.id,created_by:owner,change_note:'Asignación administrativa original'},
+    {revision:2,assignee_id:sec.id,created_by:owner,change_note:'Reasignación a secretaría'},
+  ]);
+  await call(rest,'/lt14_task_versions','POST',{...transfer,assignee_id:sec.id,previous_id:reassigned.id,
+    change_note:'Constancia de secretaría archivada',created_by:sec.id,status:'completada'},secToken);
+  await personalQueue(secToken,sec.id,0);
+  console.log('Reasignación efectiva: sale de pendientes y agenda del auxiliar, entra en secretaría, conserva historial y sale al cerrar.');
+
   await call(rest,'/lt6_deadlines?id=eq.'+deadline,'PATCH',{completed_by:owner,completed_at:new Date().toISOString(),
     completion_note:'Se verificó la constancia de prueba'},ownerToken);
   const closed=await call(rest,'/lt6_deadlines?select=reviewed_by,completed_by,completion_note&id=eq.'+deadline,'GET',undefined,auxToken);
