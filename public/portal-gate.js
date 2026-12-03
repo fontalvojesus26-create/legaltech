@@ -19,7 +19,8 @@ form.addEventListener('submit',async e=>{
   document.body.replaceChildren(...doc.body.childNodes);document.body.className='legaltech-ui';
   document.title='777 Legaltech · Mesa de trabajo';
   document.getElementById('email').value=data.email;
-  await import('/supabase-app.js');internalSubmit.disabled=false;document.getElementById('email').focus();
+  // Do not move focus after the import: the person may already be typing their password.
+  await import('/supabase-app.js');internalSubmit.disabled=false;
  }catch(error){
   const live=document.getElementById('gate-notice');
   if(live){live.className='error';live.textContent=error.name==='TimeoutError'?'La conexión tardó demasiado. Intenta de nuevo.':error.message;}

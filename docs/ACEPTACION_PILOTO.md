@@ -52,7 +52,7 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 | 42 | Registrar usuario, fecha y cambio crítico | V | B comprueba la bitácora de suspensión y reactivación de cuenta ficticia; S verifica autor, persona afectada, hora y motivo tras la restauración. |
 | 43 | Interrumpir carga y evitar un estado engañoso | V | B corta la carga de Word antes de llegar a Storage y después de que Storage guarda el objeto. El portal no confirma hasta recuperar, y crea una sola versión por archivo. |
 | 44 | Repetir en los equipos de la firma | P | B conecta Chrome de prueba en escritorio y en vistas móviles de 320 y 390 px. Faltan dispositivos y navegadores del equipo. |
-| 45 | Registrar defectos, prioridad y evidencia | P | La vista móvil conectada reveló y permitió corregir el desborde de la barra de acciones a 320 px. Falta cerrar la ronda con el equipo. |
+| 45 | Registrar defectos, prioridad y evidencia | P | El [registro técnico](REGISTRO_DEFECTOS_PILOTO.md) reúne los defectos, su prioridad y la comprobación pendiente en el equipo. Falta cerrar la ronda con el equipo. |
 | 46 | Resolver bloqueos y defectos de reserva | P | Pruebas de aislamiento local superadas; falta completar el inventario general y aplicar cierre sobre sus resultados. |
 | 47 | Confirmar correcciones y regresiones | P | Suite automatizada y navegador verificados; falta repetir después del último paquete de aceptación. |
 | 48 | Relevar un expediente entre tres roles | V | B: secretaría registra con soporte, el auxiliar coteja el mismo archivo y deja constancia, y el titular revisa y retira el acceso del auxiliar sin afectar a secretaría. S conserva el historial sin devolver el permiso; la ronda con el equipo sigue aparte. |

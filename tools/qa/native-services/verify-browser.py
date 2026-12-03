@@ -53,11 +53,18 @@ with sync_playwright() as playwright:
     page = context.new_page()
     errors, prevented, requests = [], [], []
     closing = False
+    delay_initial_module = [True]
     interruptions = {'qa-before.docx': 'before', 'qa-after.docx': 'after'}
     page.on('pageerror', lambda error: errors.append(str(error)))
 
     def forward_request(route):
         url = urlparse(route.request.url)
+        if route.request.url == origin + '/supabase-app.js' and delay_initial_module[0]:
+            delay_initial_module[0] = False
+            response = route.fetch()
+            # Pause module initialization until the user has typed into the displayed form.
+            barrier = 'await new Promise(resolve => { window.releaseInitialLogin = resolve; });\n'
+            return route.fulfill(response=response, body=barrier + response.text())
         if route.request.url.startswith(origin + '/'):
             return route.continue_()
         if not route.request.url.startswith(pinned + '/'):
@@ -122,8 +129,15 @@ with sync_playwright() as playwright:
         page.fill('#gate-password', fixture['password'])
         page.click('#gate-submit')
         expect(page.locator('#login-form')).to_be_visible()
+        login_submit = page.locator('#login-form button[type=submit]')
+        expect(login_submit).to_be_disabled()
+        page.wait_for_function('typeof window.releaseInitialLogin === "function"')
         page.fill('#password', fixture['password'])
-        page.locator('#login-form button[type=submit]').click()
+        page.evaluate('window.releaseInitialLogin()')
+        expect(login_submit).to_be_enabled()
+        expect(page.locator('#password')).to_be_focused()
+        assert page.locator('#email').evaluate('(field, email) => field.value === email', fixture['email'])
+        login_submit.click()
         expect(page.locator('#mfa-form')).to_be_visible()
         expect(page.locator('#workspace')).to_be_hidden()
         page.fill('#mfa-code', code())
