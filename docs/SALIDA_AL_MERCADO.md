@@ -43,6 +43,10 @@ El ensayo ejecuta el historial revisado y sus adaptaciones de prueba sobre Postg
 
 Instala Playwright para Python y su Chromium de pruebas. Compila con la referencia ficticia `abcdefghijklmnopqrst`, URL `https://abcdefghijklmnopqrst.supabase.co`, clave `sb_publishable_synthetic`, doble acceso habilitado y `productionReady: true`. Ejecuta `PORT=0 node src/portal-server.mjs` y pasa la URL local impresa a `PILOT_ORIGIN=http://127.0.0.1:<puerto> python3 scripts/smoke-portal-browser.py`. La prueba intercepta todas las llamadas remotas; no usa una cuenta, expediente ni autenticador real. Verifica portal, segunda capa, botón de bloqueo visible, rechazo y aceptación de códigos ficticios, apertura de la mesa y cierre de sesión en escritorio y móvil.
 
+## Portabilidad y salida de una firma
+
+Consultar el [control de entrega y retiro de acceso](SALIDA_DE_UNA_FIRMA.md). El verificador de ensayos no habilita una exportación real.
+
 ## Reglas de no lanzamiento
 
 - Cualquier acceso no autorizado, mezcla de firmas, pérdida de evidencia o respaldo no restaurable bloquea la salida.
