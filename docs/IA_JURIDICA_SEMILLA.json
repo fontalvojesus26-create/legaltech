@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "cutoff": "2026-12-03",
+  "decisions": [
+    {"court":"Corte Constitucional","room":"Sala Plena","key":"C-037/2000","date":"2000-01-26","docket":"D-2441","subject":"Jerarquía normativa y excepción de ilegalidad","version":"publica-oficial","url":"https://www.corteconstitucional.gov.co/relatoria/2000/C-037-00.htm","state":"metadata_verified"}
+  ],
+  "judicial_sources": [
+    {"name":"Corte Constitucional · índice oficial","url":"https://www.datos.gov.co/Justicia-y-Derecho/Sentencias-proferidas-por-la-Corte-Constitucional/v2k4-2t8s"},
+    {"name":"Corte Constitucional · relatoría","url":"https://www.corteconstitucional.gov.co/relatoria/buscador-jurisprudencia/"},
+    {"name":"Consejo de Estado · relatorías anterior y nueva","url":"https://consejodeestado.gov.co/buscador-de-jurisprudencia/index.htm"},
+    {"name":"Corte Suprema de Justicia · consulta de providencias","url":"https://consultaprovidencias.cortesuprema.gov.co/"},
+    {"name":"Comisión Nacional de Disciplina Judicial","url":"https://relatoria.cndj.gov.co/"},
+    {"name":"JEP · relatoría","url":"https://relatoria.jep.gov.co/"},
+    {"name":"Rama Judicial · publicaciones procesales históricas","url":"https://publicacionesprocesales.ramajudicial.gov.co/web/publicaciones-procesales/consulta-historica"},
+    {"name":"Jurisdicción Penal Militar y Policial · informe de relatoría","url":"https://www.justiciamilitar.gov.co/sites/default/files/2025-01/Informe_de_Gesti%C3%B3n_2024_JPMP_0.pdf#page=33"}
+  ],
+  "ranking": {"label":"SCImago Institutions Rankings 2026 · Law · Colombia · Higher Education","url":"https://www.scimagoir.com/rankings.php?area=3308&country=COL&ranking=Overall&sector=Higher+educ."},
+  "universities": [
+    {"rank":1,"name":"Universidad de los Andes","undergraduate":"https://derecho.uniandes.edu.co/programas/pregrado-en-derecho/plan-de-estudios/","postgraduate_seed":"https://derecho.uniandes.edu.co/tipo-de-programa/posgrado/"},
+    {"rank":2,"name":"Universidad Católica de Colombia","undergraduate":"https://admisiones.ucatolica.edu.co/pregrado/derecho/","postgraduate_seed":"https://admisiones.ucatolica.edu.co/posgrado/"},
+    {"rank":3,"name":"Universidad del Rosario","undergraduate":"https://urosario.edu.co/jurisprudencia-derecho","postgraduate_seed":"https://urosario.edu.co/facultad-de-jurisprudencia/oferta-academica"},
+    {"rank":4,"name":"Universidad Externado de Colombia","undergraduate":"https://www.uexternado.edu.co/derecho/plan-de-estudios-de-derecho/","postgraduate_seed":"https://www.uexternado.edu.co/derecho/uexplora-posgrados-derecho/"},
+    {"rank":5,"name":"Universidad Nacional de Colombia","undergraduate":"https://derecho.bogota.unal.edu.co/formacion/pregrado/derecho/","postgraduate_seed":"https://derecho.bogota.unal.edu.co/doctorado-derecho/"},
+    {"rank":6,"name":"Pontificia Universidad Javeriana","undergraduate":"https://www.javeriana.edu.co/carrera-derecho","postgraduate_seed":"https://cienciasjuridicas.javeriana.edu.co/posgrados"},
+    {"rank":7,"name":"Universidad Militar Nueva Granada","undergraduate":"https://umng.edu.co/programa/derecho-calle-100/","postgraduate_seed":"https://umng.edu.co/facultad/derecho/"},
+    {"rank":8,"name":"Universidad de Antioquia","undergraduate":"https://www.udea.edu.co/wps/portal/udea/web/inicio/unidades-academicas/derecho-ciencias-politicas/estudiar-facultad/pregrados/derecho","postgraduate_seed":"https://www.udea.edu.co/wps/portal/udea/web/inicio/unidades-academicas/derecho-ciencias-politicas/estudiar-facultad/posgrados/maestria-derecho"},
+    {"rank":9,"name":"Universidad de Medellín","undergraduate":"https://derecho.udemedellin.edu.co/pregrado-en-derecho/","postgraduate_seed":"https://derecho.udemedellin.edu.co/doctorado-en-derecho/"},
+    {"rank":10,"name":"Universidad del Norte","undergraduate":"https://www.uninorte.edu.co/web/derecho","postgraduate_seed":"https://www.uninorte.edu.co/web/derecho-ciencia-politica-y-relaciones-internacionales/posgrados"}
+  ],
+  "bibliography": [
+    {"title":"Lecciones de Derecho Disciplinario n.º 2","url":"https://iemp.gov.co/publicaciones/disciplinario/lecciones-de-derecho-disciplinario-no-2/","rights":"unverified","state":"catalog_only"},
+    {"title":"Lecciones de Derecho Disciplinario n.º 3","url":"https://iemp.gov.co/publicaciones/disciplinario/lecciones-de-derecho-disciplinario-no-3/","rights":"unverified","state":"catalog_only"},
+    {"title":"Lecciones de Derecho Disciplinario n.º 4","url":"https://iemp.gov.co/publicaciones/disciplinario/lecciones-de-derecho-disciplinario-no-4/","rights":"unverified","state":"catalog_only"},
+    {"title":"Lecciones de Derecho Disciplinario n.º 5","url":"https://iemp.gov.co/publicaciones/disciplinario/lecciones-de-derecho-disciplinario-no-5/","rights":"unverified","state":"catalog_only"},
+    {"title":"Lecciones de Derecho Disciplinario n.º 6","url":"https://iemp.gov.co/publicaciones/disciplinario/lecciones-de-derecho-disciplinario-no-6/","rights":"unverified","state":"catalog_only"},
+    {"title":"Lecciones de Derecho Disciplinario n.º 8","url":"https://iemp.gov.co/publicaciones/disciplinario/lecciones-de-derecho-disciplinario-no-8/","rights":"unverified","state":"catalog_only"}
+  ]
+}
