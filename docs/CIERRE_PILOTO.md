@@ -11,6 +11,18 @@ Corte: 3 de diciembre de 2026. **Decisión actual: no lanzar.** El código proba
 | 5. Resolver y documentar | 45, 46, 49 | El coordinador integra el [registro de defectos](REGISTRO_DEFECTOS_PILOTO.md) y el [acta](RONDA_ACEPTACION_EQUIPO.md#acta-de-la-ronda), asigna responsables y documenta una prueba de repetición por cada bloqueo. | Defectos por severidad y decisión, resultados adjuntos, responsables, fechas y cotejo con el mismo entorno y versión. |
 | 6. Decidir | 50 | El responsable designado indica si se repite, se bloquea o se acepta el ensayo ficticio. No se confunde aceptar el ensayo con autorizar datos reales, producción o ventas. | Decisión fechada con quién la tomó, alcance, condiciones de cierre y siguiente revisión. |
 
+## Preparar los archivos, sin desplegar
+
+Con el commit técnico exacto y una configuración nueva que contenga únicamente la URL, referencia y clave **publicable** del proyecto de pruebas, ejecutar:
+
+```sh
+bash tools/qa/prepare-hosted-pilot.sh <commit-completo> <proyecto-aislado> <config-publica.json>
+```
+
+El comando rechaza el proyecto original, discrepancias de URL y referencia, claves privadas o campos extra. Genera en `build/hosted-pilot/` una entrega con huellas verificables. La carpeta `publico/` contiene la portada y el cliente; `privado/` contiene el borrador adaptado del esquema y el SQL que registra la portada interna. **No subir `privado/` al alojamiento web.** Se mantiene doble acceso y no se habilita el portal de clientes.
+
+Antes de usar los archivos, el operador comprueba de nuevo que la base está vacía, el destino es el aprobado y no hay integraciones externas ni expedientes reales. `sha256sum -c SHA256SUMS` verifica la entrega. La preparación es local: ni aplica SQL ni publica el portal.
+
 ## No avanzar ante un bloqueo
 
 - Parar si no se puede diferenciar el destino del proyecto original, si una cuenta ve expedientes indebidos o si no se puede recuperar íntegramente un documento. No descargar contenido indebido para demostrar el defecto.
