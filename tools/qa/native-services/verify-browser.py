@@ -63,7 +63,7 @@ with sync_playwright() as playwright:
             delay_initial_module[0] = False
             response = route.fetch()
             # Pause module initialization until the user has typed into the displayed form.
-            barrier = 'await new Promise(resolve => { window.releaseInitialLogin = resolve; });\n'
+            barrier = "await new Promise(resolve => { window.releaseInitialLogin = resolve; document.documentElement.dataset.qaLoginReady = 'yes'; });\n"
             return route.fulfill(response=response, body=barrier + response.text())
         if route.request.url.startswith(origin + '/'):
             return route.continue_()
@@ -131,9 +131,9 @@ with sync_playwright() as playwright:
         expect(page.locator('#login-form')).to_be_visible()
         login_submit = page.locator('#login-form button[type=submit]')
         expect(login_submit).to_be_disabled()
-        page.wait_for_function('typeof window.releaseInitialLogin === "function"')
+        page.locator('html[data-qa-login-ready]').wait_for(state='attached')
         page.fill('#password', fixture['password'])
-        page.evaluate('window.releaseInitialLogin()')
+        page.evaluate('() => window.releaseInitialLogin()')
         expect(login_submit).to_be_enabled()
         expect(page.locator('#password')).to_be_focused()
         assert page.locator('#email').evaluate('(field, email) => field.value === email', fixture['email'])
