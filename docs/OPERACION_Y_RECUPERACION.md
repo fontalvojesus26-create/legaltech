@@ -44,3 +44,15 @@ Ejecuta estas pruebas solo dentro de ese directorio y contra la URL local que de
 El comando `node tools/qa/verify-native-restore.mjs /ruta/privada/fixture.json` verifica dos instalaciones QA locales en puertos distintos. Antes de ejecutarlo, crea sendas cuentas ficticias con autenticador TOTP verificado y un abogado asignado al expediente ficticio. Guarda el mismo documento y sus metadatos en el original y recupéralos en el destino. La ruta debe terminar exactamente en `qa-restoration.pdf` y el identificador y la huella de referencia se registran antes del respaldo.
 
 El JSON reúne `documentId`, `sha256` y las secciones `source` y `restored`. Cada sección contiene `origin` (127.0.0.1 con su puerto local), `apiKey` (solo publicable), `email` (@example.invalid), `password` y `totpSecret` de esa cuenta ficticia. Mantén este archivo temporal fuera de Git con permisos restringidos. El verificador no crea la copia, no restaura por sí solo y no conecta a Supabase alojado. La prueba automatizada de este verificador usa respuestas simuladas y no reemplaza su ejecución contra dos instalaciones reales de QA.
+
+## Ensayo ejecutado con servicios oficiales completos
+
+En Linux x86-64, con Node 22.16 o posterior, Bash, OpenSSL, curl, zstd, Python 3.12 y puertos locales libres, ejecuta `bash tools/qa/native-services/run.sh`. El guion descarga PostgreSQL, Auth, PostgREST y Storage desde el espejo oficial y compara las huellas SHA-256 fijadas en el [catálogo de Supabase CLI v2.119.0](https://github.com/supabase/cli/blob/v2.119.0/packages/stack/src/Artifacts.ts). Si ya tienes los archivos oficiales, pasa `QA_ARTIFACT_DIR=/ruta/a/esos/archivos`; las huellas se verifican igual. No requiere Docker ni un proyecto alojado. Los servicios escuchan solo en el equipo local, no se despliega nada, no se envían correos y el entorno temporal se elimina al finalizar.
+
+Resultado del ensayo del 3 de diciembre de 2026:
+
+- Se aplicaron los 45 pasos de migración de ensayo sobre PostgreSQL 17.11 con Auth y Storage oficiales.
+- Una cuenta ficticia abrió el portal, completó TOTP con una segunda sesión y solo vio su expediente después de registrarse la entrada. Cargó y descargó un PDF ficticio con coincidencia de bytes y SHA-256.
+- Se cerraron los servicios y se copiaron por separado la base y los archivos. Los servicios restaurados arrancaron en otros puertos. La misma cuenta se autenticó, conservó el control de doble acceso y descargó el PDF con la huella esperada.
+
+Este resultado acredita recuperación local de los dos componentes con datos ficticios. No certifica la recuperación administrada en un plan de Supabase alojado, los tiempos de producción ni la aceptación del equipo. La prueba de navegador de este repositorio sigue usando una interfaz simulada y es evidencia separada.
