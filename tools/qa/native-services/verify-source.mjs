@@ -237,6 +237,36 @@ try{
        VALUES ('${account.id}','${firm}','administrador')`);
 
  await logout(verified.access_token);
+ // Advance only two disposable fixture rows instead of waiting for the wall clock.
+ const expiryOuter=await login();
+ const expiryOpened=await call(rest,'/rpc/lt21_open_portal','POST',{},expiryOuter.access_token);
+ assert.match(expiryOpened.event_id,/^[a-f0-9-]{36}$/);
+ await logout(expiryOuter.access_token);
+ seed(`UPDATE lt_private.lt21_access_events SET occurred_at=clock_timestamp()-interval '31 minutes'
+       WHERE id='${expiryOpened.event_id}' AND user_id='${account.id}' AND stage='portal_open'`);
+ const expiryInner=await login();
+ const expiryChallenge=await call(a,'/factors/'+factor.id+'/challenge','POST',{},expiryInner.access_token);
+ const expiryVerified=await call(a,'/factors/'+factor.id+'/verify','POST',
+  {challenge_id:expiryChallenge.id,code:testTotp(factor.totp.secret)},expiryInner.access_token);
+ await assert.rejects(call(rest,'/rpc/lt21_enter_workspace','POST',{p_portal_event:expiryOpened.event_id},expiryVerified.access_token),/HTTP 403 42501/);
+ assert.deepEqual(await call(rest,'/lt6_cases?select=id','GET',undefined,expiryVerified.access_token),[]);
+ await logout(expiryVerified.access_token);
+ const freshOuter=await login();
+ const freshOpen=await call(rest,'/rpc/lt21_open_portal','POST',{},freshOuter.access_token);
+ await logout(freshOuter.access_token);
+ const freshInner=await login();
+ const freshChallenge=await call(a,'/factors/'+factor.id+'/challenge','POST',{},freshInner.access_token);
+ const fresh=await call(a,'/factors/'+factor.id+'/verify','POST',
+  {challenge_id:freshChallenge.id,code:testTotp(factor.totp.secret)},freshInner.access_token);
+ await call(rest,'/rpc/lt21_enter_workspace','POST',{p_portal_event:freshOpen.event_id},fresh.access_token);
+ assert.deepEqual(await call(rest,'/lt6_cases?select=id','GET',undefined,fresh.access_token),[{id:cid}]);
+ const sessionId=JSON.parse(Buffer.from(fresh.access_token.split('.')[1],'base64url').toString('utf8')).session_id;
+ assert.match(sessionId,/^[a-f0-9-]{36}$/);
+ seed(`UPDATE auth.sessions SET not_after=clock_timestamp()-interval '1 minute'
+       WHERE id='${sessionId}' AND user_id='${account.id}'`);
+ assert.deepEqual(await call(rest,'/lt6_cases?select=id','GET',undefined,fresh.access_token),[]);
+ console.log('Caducidad local: una portada vencida no permite entrar con MFA; una sesión interna vencida no consulta expedientes aunque su token no haya vencido.');
+
  if(process.env.QA_FIXTURE)await writeFile(process.env.QA_FIXTURE,JSON.stringify({email,password,totpSecret:factor.totp.secret,doc,cid,path,expected,account:account.id,hearing,staff}),{mode:0o600,flag:'wx'});
  console.log('Flujo real de servicios locales: dos accesos, TOTP, expediente visible tras registrar entrada, PDF privado enviado y descargado con SHA-256 íntegra.');
 }catch(e){console.error('Flujo de servicios locales no completado:',String(e.message??e).split('\n')[0]);process.exitCode=1;}

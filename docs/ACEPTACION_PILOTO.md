@@ -17,7 +17,7 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 | 7 | Impedir entrada de una cuenta inactiva o no autorizada | V | B suspende secretaría en una sesión administrativa, comprueba que su sesión abierta pierde el caso al actualizar y que no puede reingresar. La reactivación exige ambas capas. |
 | 8 | Completar doble factor con la misma cuenta | V | S y B verifican TOTP real y el registro de ambas sesiones. |
 | 9 | Ocultar expedientes antes de completar el acceso | V | S comprueba el listado vacío antes del registro de entrada, incluso con sesión AAL2. |
-| 10 | Cierre, recarga y expiración | P | B confirma el cierre; T verifica expiración simulada. Falta probar recarga y expiración reales del flujo. |
+| 10 | Cierre, recarga y expiración | V | B confirma el regreso a portada al cerrar o recargar. S adelanta dos registros ficticios y comprueba que ni la portada caducada ni la sesión interna vencida permiten consultar el expediente. |
 | 11 | Consultas y cambios del abogado titular | P | S prueba lectura, revisión, cierre y asignaciones. Falta revisar todas las ediciones de ficha en la interfaz. |
 | 12 | Ocultar expediente al abogado no asignado | V | S verifica listados vacíos de expediente y documentos. |
 | 13 | Acceso del auxiliar | V | S comprueba documentos administrativos y de trabajo y ejecución de la tarea asignada. |
