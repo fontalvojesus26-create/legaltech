@@ -17,6 +17,12 @@
 4. Configurar el factor de prueba, el registro de ambos accesos y la política del almacenamiento. Verificar en sesión propia de cada rol los flujos normales: únicamente el contenido permitido debe aparecer. La ausencia de un enlace en la interfaz no acredita por sí sola el control del servidor.
 5. Compilar el portal fijando la referencia de pruebas (ver README), cargar la portada interna exclusivamente en el entorno autorizado y conservar evidencia y reglas de reversión. Registrar commit, entorno, fecha, ejecutor y resultado sin capturar contraseñas, claves, documentos ni códigos MFA.
 
+## Dependencias del historial SQL confirmadas por inspección
+
+- `20261102152113` (v0.25): combina definición del esquema de sincronización, un destino remoto y una programación de tareas. No activar la sincronización en pruebas. Separar la preparación estructural de la habilitación de integraciones; la aceptación usa una fuente ficticia, sin llamadas a servicios judiciales.
+- `20261105141756` (v0.45): mezcla controles de disponibilidad y políticas con el retiro de un registro histórico específico. Una base vacía no debe fallar por buscar ese registro ni copiarlo para satisfacer la migración. Conservar los controles de disponibilidad y dejar fuera del esquema limpio la operación histórica sobre datos.
+- Validar que el esquema limpio reproduce permisos, funciones y almacenamiento en un proyecto aislado antes de adoptarlo. Esta identificación es estática; no equivale a haber ejecutado una migración.
+
 ## Repetir la prueba local del navegador
 
 Instala Playwright para Python y su Chromium de pruebas. Compila con la referencia ficticia `abcdefghijklmnopqrst`, URL `https://abcdefghijklmnopqrst.supabase.co`, clave `sb_publishable_synthetic`, doble acceso habilitado y `productionReady: true`. Ejecuta `PORT=0 node src/portal-server.mjs` y pasa la URL local impresa a `PILOT_ORIGIN=http://127.0.0.1:<puerto> python3 scripts/smoke-portal-browser.py`. La prueba intercepta todas las llamadas remotas; no usa una cuenta, expediente ni autenticador real. Verifica portal, segunda capa, botón de bloqueo visible y rechazo del código ficticio en escritorio y móvil.
