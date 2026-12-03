@@ -23,6 +23,20 @@
 - `20261105141756` (v0.45): mezcla controles de disponibilidad y políticas con el retiro de un registro histórico específico. Una base vacía no debe fallar por buscar ese registro ni copiarlo para satisfacer la migración. Conservar los controles de disponibilidad y dejar fuera del esquema limpio la operación histórica sobre datos.
 - Validar que el esquema limpio reproduce permisos, funciones y almacenamiento en un proyecto aislado antes de adoptarlo. Esta identificación es estática; no equivale a haber ejecutado una migración.
 
+## Validación local del esquema y la restauración
+
+`node tools/qa/staging-schema.mjs` genera un borrador de esquema bajo `build/` y verifica el inventario y las huellas del historial. No modifica las migraciones originales, no contacta un proyecto y no intenta aplicar el borrador. El ensayo elimina el alta histórica del piloto, desactiva el transporte y las tareas externas, y conserva las políticas del retiro histórico sin usar los datos a los que se refería.
+
+Para repetir el ensayo PostgreSQL en una base efímera, usa Node 22.16 o posterior:
+
+```sh
+qa_deps=$(mktemp -d)
+npm install --prefix "$qa_deps" --no-audit --no-fund --ignore-scripts @electric-sql/pglite@0.6.1
+LT_PGLITE="$qa_deps" node tools/qa/test-local-postgres.mjs
+```
+
+El ensayo ejecuta los 45 pasos adaptados sobre PostgreSQL local con tablas y sesiones ficticias que representan Auth y Storage. Verifica que no haya contenedores públicos, que ambas capas sean necesarias y que los expedientes y documentos visibles coincidan con firma, rol, asignación y clasificación para cinco cuentas. También restaura una copia local y coteja los conteos de expedientes, documentos y bitácora. No equivale a validar Auth, Storage, MFA de usuarios, respaldo o recuperación en Supabase alojado.
+
 ## Repetir la prueba local del navegador
 
 Instala Playwright para Python y su Chromium de pruebas. Compila con la referencia ficticia `abcdefghijklmnopqrst`, URL `https://abcdefghijklmnopqrst.supabase.co`, clave `sb_publishable_synthetic`, doble acceso habilitado y `productionReady: true`. Ejecuta `PORT=0 node src/portal-server.mjs` y pasa la URL local impresa a `PILOT_ORIGIN=http://127.0.0.1:<puerto> python3 scripts/smoke-portal-browser.py`. La prueba intercepta todas las llamadas remotas; no usa una cuenta, expediente ni autenticador real. Verifica portal, segunda capa, botón de bloqueo visible y rechazo del código ficticio en escritorio y móvil.
