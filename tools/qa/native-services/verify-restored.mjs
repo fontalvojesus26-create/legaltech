@@ -41,8 +41,8 @@ try{
   console.log('Restauración real local: cliente y expediente dados de alta en el navegador conservan vinculación, titular y tratamiento pendiente.');
   const changes=await req(rest,'/rpc/lt36_team_access','POST',{p_action:'history'},verified.access_token);
   assert.deepEqual(changes.map(x=>[x.active,x.actor_email,x.target_email,x.note]),[
-   [true,f.email,'qa-rol-2@example.invalid','Reactivación de cuenta ficticia para auditoría'],
-   [false,f.email,'qa-rol-2@example.invalid','Suspensión de cuenta ficticia para auditoría'],
+   [true,f.email,f.staff.email,'Reactivación de cuenta ficticia para auditoría'],
+   [false,f.email,f.staff.email,'Suspensión de cuenta ficticia para auditoría'],
   ]);
   assert.ok(changes.every(x=>Number.isFinite(Date.parse(x.occurred_at))));
   console.log('Restauración real local: bitácora conserva estado, responsable, cuenta afectada, hora y motivo.');

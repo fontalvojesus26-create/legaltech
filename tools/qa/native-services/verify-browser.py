@@ -24,8 +24,8 @@ if os.environ.get('LEGALTECH_SINGLE_PROCESS_BROWSER') == '1':
     options['args'] = ['--disable-gpu', '--single-process', '--no-zygote']
 
 
-def code():
-    secret = fixture['totpSecret'].upper()
+def code(account=fixture):
+    secret = account['totpSecret'].upper()
     key = base64.b32decode(secret + '=' * (-len(secret) % 8))
     data = hmac.new(key, (int(time.time()) // 30).to_bytes(8, 'big'), hashlib.sha1).digest()
     start = data[-1] & 15
@@ -46,8 +46,9 @@ with sync_playwright() as playwright:
     width = int(os.environ.get('LEGALTECH_BROWSER_WIDTH', '1280'))
     assert width in {320, 390, 1280}
     mobile = width <= 390
-    page = browser.new_page(viewport={'width': width, 'height': 790 if mobile else 800},
-                            is_mobile=mobile, has_touch=mobile)
+    context = browser.new_context(viewport={'width': width, 'height': 790 if mobile else 800},
+                                  is_mobile=mobile, has_touch=mobile)
+    page = context.new_page()
     errors, prevented, requests = [], [], []
     closing = False
     interruptions = {'qa-before.docx': 'before', 'qa-after.docx': 'after'}
@@ -349,7 +350,32 @@ with sync_playwright() as playwright:
         directory = page.locator('#team-access-list article')
         admin_row = directory.filter(has_text=fixture['email'])
         expect(admin_row.get_by_role('button', name='Tu acceso está protegido')).to_be_disabled()
-        target_email = 'qa-rol-2@example.invalid'
+        staff = fixture['staff']
+        target_email = staff['email']
+        assert target_email == 'qa-rol-1@example.invalid'
+        staff_page = page.context.new_page()
+        staff_page.on('pageerror', lambda error: errors.append(str(error)))
+        staff_page.route('**/*', forward)
+
+        def begin_staff_login():
+            staff_page.goto(origin + '/')
+            expect(staff_page.locator('#gate-form')).to_be_visible()
+            staff_page.fill('#gate-email', target_email)
+            staff_page.fill('#gate-password', staff['password'])
+            staff_page.click('#gate-submit')
+
+        def complete_staff_login():
+            expect(staff_page.locator('#login-form')).to_be_visible()
+            staff_page.fill('#password', staff['password'])
+            staff_page.locator('#login-form button[type=submit]').click()
+            expect(staff_page.locator('#mfa-form')).to_be_visible()
+            staff_page.fill('#mfa-code', code(staff))
+            staff_page.locator('#mfa-form button[type=submit]').click()
+            expect(staff_page.locator('#workspace')).to_be_visible()
+            expect(staff_page.locator('#count-cases')).to_have_text('1')
+
+        begin_staff_login()
+        complete_staff_login()
         account_row = directory.filter(has_text=target_email)
         expect(account_row).to_contain_text('Habilitado')
         dialog = page.locator('#team-access-dialog')
@@ -368,6 +394,19 @@ with sync_playwright() as playwright:
             expect(change).to_contain_text(label)
             expect(change).to_contain_text(target_email)
             expect(change).to_contain_text('Responsable · Abogado QA · ' + fixture['email'])
+            if not active:
+                staff_page.locator('#workspace-refresh').click()
+                expect(staff_page.locator('#count-cases')).to_have_text('0')
+                begin_staff_login()
+                expect(staff_page.locator('#gate-notice')).to_contain_text('no tiene acceso vigente')
+                expect(staff_page.locator('#login-form')).to_have_count(0)
+            else:
+                begin_staff_login()
+                complete_staff_login()
+                staff_page.locator('#logout').click()
+                expect(staff_page.locator('#gate-form')).to_be_visible()
+        staff_page.close()
+        print('Cuenta conectada: suspensión corta acceso a datos y bloquea reingreso, reactivación exige ambas capas.')
         expect(page.locator('#team-access-history article')).to_have_count(2)
         print('Administración conectada: dos capas y horas en el informe, CSV filtrado, suspensión y reactivación con autor y motivo.')
         page.locator('#logout').click()

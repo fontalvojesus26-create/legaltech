@@ -14,7 +14,7 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 | 4 | Preparar cuentas por rol | V | S usa cinco cuentas: titular, auxiliar, secretaría, abogado no asignado y abogado de otra firma. |
 | 5 | Definir ejecución, revisión y evidencias | P | El [guion de la ronda](RONDA_ACEPTACION_EQUIPO.md) fija roles, evidencia y criterio de decisión. Falta designar al responsable operativo. |
 | 6 | Entrar a la primera capa | V | B abre la portada y comprueba su paso al segundo acceso. |
-| 7 | Impedir entrada de una cuenta inactiva o no autorizada | P | T simula el rechazo; falta activar y desactivar la cuenta de ensayo y repetir por los servicios oficiales. |
+| 7 | Impedir entrada de una cuenta inactiva o no autorizada | V | B suspende secretaría en una sesión administrativa, comprueba que su sesión abierta pierde el caso al actualizar y que no puede reingresar. La reactivación exige ambas capas. |
 | 8 | Completar doble factor con la misma cuenta | V | S y B verifican TOTP real y el registro de ambas sesiones. |
 | 9 | Ocultar expedientes antes de completar el acceso | V | S comprueba el listado vacío antes del registro de entrada, incluso con sesión AAL2. |
 | 10 | Cierre, recarga y expiración | P | B confirma el cierre; T verifica expiración simulada. Falta probar recarga y expiración reales del flujo. |
