@@ -39,6 +39,14 @@ try{
   const clients=await req(rest,'/lt6_clients?select=id,display_name,privacy_basis&id=eq.'+browserCreated.clientId,'GET',undefined,verified.access_token);
   assert.deepEqual(clients,[{id:browserCreated.clientId,display_name:browserCreated.clientName,privacy_basis:'pendiente'}]);
   console.log('Restauración real local: cliente y expediente dados de alta en el navegador conservan vinculación, titular y tratamiento pendiente.');
+  const profile=await req(rest,'/rpc/lt39_case_profile','POST',{p_action:'get',p_data:{case_id:f.cid}},verified.access_token);
+  assert.deepEqual(profile.versions.map(v=>[v.revision,v.profile.parties[0].name,v.profile.amount,v.locator]),[
+   [2,'Parte ficticia rectificada QA','1250.75','Acta ficticia posterior, página 3'],
+   [1,'Parte ficticia original QA','1234.50','Hoja ficticia, fila 2'],
+  ]);
+  const source=await req(rest,'/lt11_source_rows?select=original_cells&case_id=eq.'+f.cid,'GET',undefined,verified.access_token);
+  assert.deepEqual(source,[{original_cells:{origen:'Nombre sin modificar del informe QA'}}]);
+  console.log('Restauración real local: dos versiones de la ficha y fila original separada e inalterada.');
   const changes=await req(rest,'/rpc/lt36_team_access','POST',{p_action:'history'},verified.access_token);
   assert.deepEqual(changes.map(x=>[x.active,x.actor_email,x.target_email,x.note]),[
    [true,f.email,f.staff.email,'Reactivación de cuenta ficticia para auditoría'],

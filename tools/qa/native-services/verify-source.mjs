@@ -75,6 +75,13 @@ async function verifyRoleWorkflow(owner,ownerToken){
  const records=await call(rest,'/lt6_documents?select=classification&order=classification','GET',undefined,ownerToken);
  assert.deepEqual(records.map(d=>d.classification),expectedOwner);
  const citation=(await call(rest,'/lt6_documents?select=id&case_id=eq.'+cid+'&classification=eq.administrativo','GET',undefined,ownerToken))[0].id;
+ const batch=randomUUID();
+ seed(`INSERT INTO public.lt11_import_batches(id,firm_id,source_name,source_sha256,source_rows,matter_count,created_by)
+  VALUES ('${batch}','${firm}','Matriz ficticia QA','${expected}',1,1,'${owner}');
+ INSERT INTO public.lt11_case_registry(case_id,firm_id,batch_id,source_key,claimant_label,control_label,retrieval_status)
+  VALUES ('${cid}','${firm}','${batch}','qa-ficha','Expediente importado ficticio QA','Control ficticio','por_verificar');
+ INSERT INTO public.lt11_source_rows(firm_id,batch_id,case_id,sheet_name,row_number,original_cells)
+  VALUES ('${firm}','${batch}','${cid}','Hoja ficticia',2,'{"origen":"Nombre sin modificar del informe QA"}');`);
  const active=[];
  let hearingEvidence;
  try{
@@ -89,6 +96,10 @@ async function verifyRoleWorkflow(owner,ownerToken){
   }
   const [aux,sec]=profiles;
   const [auxToken,secToken]=active;
+  for(const token of active){
+   await assert.rejects(call(rest,'/rpc/lt39_case_profile','POST',{p_action:'get',p_data:{case_id:cid}},token),/HTTP 403 42501/);
+  }
+  await assert.rejects(call(rest,'/rpc/lt39_case_profile','POST',{p_action:'get',p_data:{case_id:cid}},ownerToken),/HTTP 403 42501/);
   const day='2030-02-05', due='2030-02-12', deadline=randomUUID();
   const eventId=randomUUID();
   const event={id:eventId,firm_id:firm,case_id:cid,event_on:day,kind:'notificacion',summary:'Notificación de prueba ficticia',
