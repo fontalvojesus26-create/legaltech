@@ -28,6 +28,28 @@ try{
  const verified=await req(auth,'/factors/'+factor.id+'/verify','POST',{challenge_id:challenge.id,code:testTotp(f.totpSecret)},second.access_token);
  assert.deepEqual(await req(rest,'/lt6_cases?select=id','GET',undefined,verified.access_token),[]);
  await req(rest,'/rpc/lt21_enter_workspace','POST',{p_portal_event:opening.event_id},verified.access_token);
+ if(process.env.LEGALTECH_QA_MISSING_OBJECTS_DRILL==='1'){
+  try {
+   const rows=await req(rest,'/lt6_documents?select=id,sha256,object_path&id=eq.'+f.doc,'GET',undefined,verified.access_token);
+   assert.deepEqual(rows,[{id:f.doc,sha256:f.expected,object_path:f.path}]);
+   const res=await fetch(storage+'/object/authenticated/777-legaltech-v06/'+f.path,{
+    headers:{Authorization:'Bearer '+verified.access_token},redirect:'error',signal:AbortSignal.timeout(15000)
+   });
+   const failure=await res.json();
+   const code=String(failure.statusCode??failure.code??'');
+   if(res.status===500){
+    // Official local Storage can emit a generic 500 for a missing backend file.
+    // The test harness—not the HTTP status—establishes the omitted copy.
+    assert.equal(code,'500');
+   } else {
+    assert.ok([400,404].includes(res.status),'Respuesta inesperada del almacenamiento incompleto.');
+    assert.match(String(failure.error??failure.code??failure.message),/not.?found|nosuchkey/i);
+   }
+   console.log('Respuesta del almacenamiento incompleto: HTTP '+res.status+'.');
+   console.log('Ensayo de fallo local: el registro restaurado existe pero el archivo falta. Resultado: no reabrir.');
+  } finally { await logout(verified.access_token); }
+  process.exit(0);
+ }
  const browserUsed=process.env.LEGALTECH_NATIVE_BROWSER==='1';
  const browserCreated=browserUsed && JSON.parse(await readFile(join(dirname(process.env.QA_FIXTURE),'browser-created.json'),'utf8'));
  const accessible=(await req(rest,'/lt6_cases?select=id','GET',undefined,verified.access_token)).map(row=>row.id).sort();

@@ -68,3 +68,9 @@ La variable `LEGALTECH_BROWSER_WIDTH` selecciona 320, 390 o 1280 píxeles (1280 
 ### Límite de carga y publicación
 
 El portal y los registros de documentos rechazan archivos de más de 5 MiB. El servicio oficial local no rechazó todo exceso antes de guardar. La política exige que tamaño y tipo informados por Storage coincidan con el registro antes de permitir la descarga o el enlace como soporte. No es un antivirus ni garantiza que no se ocupen recursos de almacenamiento. Antes de habilitar expedientes reales, verificar en el entorno alojado el rechazo del exceso en la recepción y documentar el retiro de objetos inválidos de la prueba aislada.
+
+### Ensayo de fallo: reaparece la ficha, pero falta el archivo
+
+Ejecutar `LEGALTECH_QA_MISSING_OBJECTS_DRILL=1 bash tools/qa/native-services/run.sh` exclusivamente en el entorno local desechable. El guion restaura la base en un directorio nuevo y omite la copia de los objetos; conserva intacto el origen. La misma cuenta ficticia completa ambos accesos y ve los metadatos del archivo, pero no lo puede descargar. La presencia del registro no acredita integridad documental.
+
+En el ensayo local, Storage devolvió HTTP 500. Ese código no indica por sí solo que un archivo falte: aquí la falta se conoce porque la copia se omitió deliberadamente. Ante un fallo semejante en operación, mantener cerrado el acceso, reconciliar inventario y binarios, y repetir la recuperación completa y su comparación de huellas antes de reabrir. Para el control positivo, ejecutar el mismo guion sin la variable. El ejercicio no prueba restauración en el proveedor alojado.

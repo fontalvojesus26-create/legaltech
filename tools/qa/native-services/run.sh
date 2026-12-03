@@ -188,7 +188,12 @@ test ! -f "$PGDATA/postmaster.pid"
 restore=$(mktemp -d "$qa/restored.XXXXXX")
 chmod 700 "$restore"
 cp -a "$run/pgdata" "$restore/pgdata"
-cp -a "$run/objects" "$restore/objects"
+# Failure drill: omit only the copied object store; never alter the source.
+case "${LEGALTECH_QA_MISSING_OBJECTS_DRILL:-0}" in
+  0) cp -a "$run/objects" "$restore/objects" ;;
+  1) mkdir -m 700 "$restore/objects" ;;
+  *) echo 'Valor inválido para el ensayo de recuperación incompleta.'; exit 11 ;;
+esac
 cp -p "$run/pgsodium_root.key" "$restore/pgsodium_root.key"
 export PGDATA="$restore/pgdata" PGSODIUM_KEY_FILE="$restore/pgsodium_root.key" POSTGRES_PORT=21780
 "$qa/bin/postgres/bin/postgres" -D "$PGDATA" -p "$POSTGRES_PORT" -c 'listen_addresses=127.0.0.1' -c 'unix_socket_directories=' -c "hba_file=$run/hba" > "$restore/postgres.log" 2>&1 &
