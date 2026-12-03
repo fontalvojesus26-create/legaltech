@@ -1,5 +1,7 @@
 # 777 Legaltech: control de salida al mercado
 
+Consulta la [matriz de 50 pasos de aceptación](ACEPTACION_PILOTO.md) para distinguir resultados verificados, parciales y pendientes.
+
 Ámbito inicial propuesto: producto para firmas colombianas. El piloto no autoriza tratar expedientes reales ni publicar el producto. La unidad de aprobación es la versión exacta, el entorno identificado y pruebas que se puedan repetir.
 
 | Puerta | Evidencia mínima | Estado inicial |

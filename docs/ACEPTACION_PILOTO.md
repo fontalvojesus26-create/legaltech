@@ -1,0 +1,66 @@
+# Acta de trabajo: aceptación técnica del piloto de 777 Legaltech
+
+Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta matriz no es una aprobación del equipo ni una autorización de lanzamiento. Describe el alcance de lo comprobado, no un porcentaje de preparación comercial.
+
+**V:** verificado en el alcance que se indica. **P:** prueba parcial; falta la comprobación indicada. **N:** no acreditado todavía.
+
+**Evidencia:** [servicios reales y restauración](OPERACION_Y_RECUPERACION.md) (**S**), [ensayo PostgreSQL con dobles de Auth y Storage](../tools/qa/test-local-postgres.mjs) (**PGL**), [pruebas locales y compilación](../tests/) (**T**), [navegador con servicios reales](../tools/qa/native-services/verify-browser.py) (**B**), [ensayo visual simulado](../scripts/smoke-portal-browser.py) (**M**), [paquete reproducible](../tools/qa/package-candidate.sh) (**Q**). En S y B «real» significa servicios oficiales operados localmente, no el proyecto alojado del despacho.
+
+| N.º | Paso del plan | Estado | Evidencia o cierre necesario |
+|---:|---|:---:|---|
+| 1 | Fijar versión y commit | V | Q fija el commit de entrada y registra la huella. |
+| 2 | Separar pruebas de producción | V | S usa servicios locales y archivos temporales, sin vinculación remota. |
+| 3 | Preparar casos, archivos y fechas ficticios | V | S y PGL crean firmas, cuentas, expedientes, PDF y fechas exclusivos de ensayo. |
+| 4 | Preparar cuentas por rol | V | S usa cinco cuentas: titular, auxiliar, secretaría, abogado no asignado y abogado de otra firma. |
+| 5 | Definir ejecución, revisión y evidencias | P | Los guiones y esta acta fijan evidencias; falta un responsable de aceptación operativa designado por la firma. |
+| 6 | Entrar a la primera capa | V | B abre la portada y comprueba su paso al segundo acceso. |
+| 7 | Impedir entrada de una cuenta inactiva o no autorizada | P | T simula el rechazo; falta activar y desactivar la cuenta de ensayo y repetir por los servicios oficiales. |
+| 8 | Completar doble factor con la misma cuenta | V | S y B verifican TOTP real y el registro de ambas sesiones. |
+| 9 | Ocultar expedientes antes de completar el acceso | V | S comprueba el listado vacío antes del registro de entrada, incluso con sesión AAL2. |
+| 10 | Cierre, recarga y expiración | P | B confirma el cierre; T verifica expiración simulada. Falta probar recarga y expiración reales del flujo. |
+| 11 | Consultas y cambios del abogado titular | P | S prueba lectura, revisión, cierre y asignaciones. Falta revisar todas las ediciones de ficha en la interfaz. |
+| 12 | Ocultar expediente al abogado no asignado | V | S verifica listados vacíos de expediente y documentos. |
+| 13 | Acceso del auxiliar | V | S comprueba documentos administrativos y de trabajo y ejecución de la tarea asignada. |
+| 14 | Acceso de secretaría | V | S comprueba lectura administrativa y registro de notificación. |
+| 15 | Asignar y retirar acceso | V | S confirma que la sesión abierta pierde expediente, documentos y términos al retirar la asignación. |
+| 16 | Registrar cliente y exigir campos | P | T registra un cliente local; falta validar campos y mensajes en el portal conectado. |
+| 17 | Crear expediente vinculado | P | S comprueba un expediente con cliente y titular; la creación se prepara como dato de ensayo. Falta alta completa desde el portal conectado. |
+| 18 | Manejar radicado incompleto o duplicado | P | Hay pruebas de validación de importaciones en T; falta confirmar el mensaje y la prevención en el recorrido conectado. |
+| 19 | Buscar y filtrar expedientes | P | S comprueba listado de asignados. Falta la búsqueda por radicado con varias respuestas en la interfaz. |
+| 20 | Editar ficha y volver a consultarla | P | T valida datos de ficha; falta guardar, salir y volver a abrir en el portal conectado. |
+| 21 | Cargar PDF y Word en el expediente | P | S carga PDF real de prueba; falta incorporar Word por la interfaz conectada. |
+| 22 | Rechazar formato y límite de tamaño | P | T cubre validaciones de archivos; faltan mensajes de interfaz y rechazo del proveedor en el entorno de aceptación. |
+| 23 | Clasificar documentos | V | S guarda cuatro clasificaciones en expedientes ficticios. |
+| 24 | Ver y descargar según rol | V | S compara documentos visibles y descarga archivos permitidos para cada perfil asignado. |
+| 25 | Corregir clasificación y conservar historia | P | T prueba la operación de clasificación; falta verificar la historia real después de corregir en el portal. |
+| 26 | Registrar notificación y soporte | P | S registra la notificación; falta comprobar el vínculo a su documento de soporte en la vista. |
+| 27 | Registrar audiencia y citación | P | T cubre calendario; falta una audiencia persistida con hora, responsable y enlace de respaldo en el entorno conectado. |
+| 28 | Mostrar hora de Colombia | P | T comprueba reglas de fecha; falta confirmar la presentación de la hora en el equipo de aceptación. |
+| 29 | Reprogramar audiencia | N | Falta comprobar la fecha anterior y la vigente contra la agenda compartida. |
+| 30 | Reconstruir cronología con soportes | P | S conserva notificaciones y PGL el relato de actuaciones; falta recorrer los soportes desde la interfaz. |
+| 31 | Proponer término con origen, soporte y responsable | P | S permite propuesta con fecha de origen; falta el vínculo visible al soporte y al responsable. |
+| 32 | Cotejar cálculo manual | N | Falta una matriz de fechas previamente validada por jurisdicción. El término ficticio del ensayo no tiene efecto jurídico. |
+| 33 | Reservar validación al abogado | P | T y PGL cubren roles; S prueba la revisión positiva. Falta acreditar el contraste con otra cuenta en el flujo conectado. |
+| 34 | Rectificar y solicitar nueva revisión | P | T cubre rectificación local; falta verificar en el portal conectado que se invalide la revisión previa. |
+| 35 | Alertar vencimiento y registrar cierre | P | S confirma cierre con constancia. Falta ver una alerta disparada y que se actualice al cerrar. |
+| 36 | Crear tarea con expediente, responsable y plazo | V | S crea tarea pendiente con auxiliar asignado y plazo ficticio. |
+| 37 | Mostrar tarea a su responsable | V | S comprueba que la cuenta asignada lee la tarea vigente. |
+| 38 | Reasignar tarea y conciliar pendientes | N | Falta verificar el cambio de responsable y su efecto en ambas vistas. |
+| 39 | Registrar avance y cerrar tarea con evidencia | V | S crea segunda revisión, agrega constancia de cotejo y comprueba el cierre leído por el abogado. |
+| 40 | Conciliar tablero de estados | P | T cubre cómputos del tablero; falta cotejar contra una combinación de fechas conectadas. |
+| 41 | Verificar usuario y hora de acceso | P | S confirma que la entrada quedó registrada; falta consultar el reporte administrativo con usuario y hora. |
+| 42 | Registrar usuario, fecha y cambio crítico | P | PGL conserva la bitácora; falta cotejar contenido y responsables de una secuencia de cambios desde la vista operativa. |
+| 43 | Interrumpir carga y evitar un estado engañoso | P | T cubre reintento sin duplicación; falta interrumpir la carga en el recorrido conectado y revisar su estado. |
+| 44 | Repetir en los equipos de la firma | P | B real en escritorio y M en 320, 390 y 1280 px; falta validación en equipos y navegadores de la firma. |
+| 45 | Registrar defectos, prioridad y evidencia | P | El desborde del botón móvil fue corregido; falta cerrar el inventario de defectos de la ronda de aceptación. |
+| 46 | Resolver bloqueos y defectos de reserva | P | Pruebas de aislamiento local superadas; falta completar el inventario general y aplicar cierre sobre sus resultados. |
+| 47 | Confirmar correcciones y regresiones | P | Suite automatizada y navegador verificados; falta repetir después del último paquete de aceptación. |
+| 48 | Relevar un expediente entre tres roles | P | S acredita notificación, término, tarea y retiro de acceso; falta el mismo recorrido íntegro por la interfaz y con el equipo. |
+| 49 | Consolidar acta con evidencias y pendientes | P | Acta de trabajo inicial; requiere cerrar pendientes y vincular evidencia de la aceptación realizada. |
+| 50 | Aprobar piloto y decidir el paso a etapa 2 | N | Sin aprobación ni autorización de uso con expedientes reales. |
+
+## Qué se verifica a continuación
+
+1. Actualizar esta matriz únicamente con evidencia reproducible. **P** no significa fallo, ni cuenta como verificación completa.
+2. Completar alta y trabajo conectado, agenda, reasignación y bitácora; después correr la aceptación guiada del equipo.
+3. Mantener separada la verificación del alojamiento, copias administradas y criterios comerciales. No trasladar ni cargar expedientes reales como sustituto de ninguna prueba.
