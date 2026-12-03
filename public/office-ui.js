@@ -90,6 +90,8 @@ export function mountOfficeWorkspace({getContext,notice}){
    const client=getContext().client;
    if(!pending){
     const file=$('office-file').files[0],format=types[file?.type];
+    if(!file||!file.size)throw Error('Selecciona un archivo que no esté vacío.');
+    if(file.size>5242880)throw Error('El archivo supera el límite de 5 MiB.');
     if(!format||!file.name.toLowerCase().endsWith(format.extension))throw Error('Selecciona un archivo DOCX, XLSX o PPTX');
     if(selected&&file.type!==selected.file.mime_type)throw Error('La revisión debe conservar el formato de la serie');
     pending={caseId:$('office-case').value,classification:$('office-class').value,title:$('office-title').value.trim(),

@@ -519,10 +519,11 @@ export function createRemoteClient(rawConfig,fetchFn=fetch){
   async uploadDocument({firmId,caseId,title,classification,file}){
    if(!uuidPattern.test(firmId)||!uuidPattern.test(caseId))throw Error('Identificadores inválidos');
    if(!['administrativo','trabajo','reservado','secreto_profesional'].includes(classification))throw Error('Clasificación inválida');
-   if(!file||!file.size||file.size>5242880)throw Error('Archivo inválido o mayor a 5 MiB');
+   if(!file||!file.size)throw Error('Selecciona un archivo que no esté vacío.');
+   if(file.size>5242880)throw Error('El archivo supera el límite de 5 MiB.');
    const accepted={'.pdf':'application/pdf','.txt':'text/plain','.docx':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','.xlsx':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','.pptx':'application/vnd.openxmlformats-officedocument.presentationml.presentation'};
    const ext=Object.keys(accepted).find(e=>file.name.toLowerCase().endsWith(e));
-   if(!ext || file.type!==accepted[ext])throw Error('Tipo de archivo inválido');
+   if(!ext || file.type!==accepted[ext])throw Error('Formato no admitido. Usa PDF, DOCX, XLSX, PPTX o TXT.');
    const documentId=crypto.randomUUID();
    const name=file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-120);
    const objectPath=`${firmId}/${caseId}/${documentId}/${name}`;

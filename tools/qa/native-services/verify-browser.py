@@ -284,10 +284,35 @@ with sync_playwright() as playwright:
         hearing_row.get_by_role('button', name='Ver audiencia e historial').click()
         expect(history).to_have_count(3)
         print('Audiencia conectada: alta, citación verificada, cambio de fecha en Bogotá, cancelación y reapertura del historial.')
+        open_view('documents')
+        page.select_option('#document-case', case_row['id'])
+        page.fill('#document-title', 'Archivo rechazado QA')
+        for filename, mime, content, message in (
+                ('qa-empty.pdf', 'application/pdf', b'', 'Selecciona un archivo que no esté vacío.'),
+                ('qa-simple.gif', 'image/gif', b'GIF89a', 'Formato no admitido.'),
+                ('qa-large.pdf', 'application/pdf', b'%PDF-'+b' '*(5*1024*1024-4), 'El archivo supera el límite de 5 MiB.')):
+            page.locator('#document-file').set_input_files({'name': filename, 'mimeType': mime, 'buffer': content})
+            begin_invalid = len(requests)
+            page.locator('#document-form').get_by_role('button', name='Registrar y cargar').click()
+            expect(page.locator('#notice')).to_contain_text(message)
+            expect(page.locator('#notice')).to_have_class('error')
+            assert not any(path.startswith('/storage/v1/') or path == '/rest/v1/lt6_documents'
+                           for path, _ in requests[begin_invalid:])
+        print('Archivos en navegador: formato, vacío y límite de tamaño explicados antes de crear un registro de carga.')
         open_view('office')
         expect(page.locator('#office-panel')).to_be_visible()
         page.select_option('#office-case', case_row['id'])
         word_bytes = synthetic_word()
+        page.fill('#office-title', 'Word de ensayo demasiado grande')
+        page.fill('#office-note', 'Comprobación ficticia de límite')
+        page.locator('#office-file').set_input_files({
+            'name': 'qa-large.docx', 'mimeType': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'buffer': b' '*((5*1024*1024)+1),
+        })
+        page.locator('#office-submit').click()
+        expect(page.locator('#notice')).to_contain_text('El archivo supera el límite de 5 MiB.')
+        expect(page.locator('#office-submit')).to_have_text('Guardar archivo')
+        expect(page.locator('#office-file')).to_be_enabled()
         for stage in ('before', 'after'):
             title = 'Word de ensayo ' + stage
             page.fill('#office-title', title)

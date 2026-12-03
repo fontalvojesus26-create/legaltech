@@ -114,9 +114,32 @@ async function verifyRoleWorkflow(owner,ownerToken){
   await assert.rejects(call(rest,'/lt7_events','POST',{...event,id:randomUUID(),evidence_id:doc},secToken),/HTTP 400 23514/);
   await assert.rejects(call(rest,'/lt7_events','POST',{...event,id:randomUUID(),case_id:otherCase,evidence_id:citation},secToken),/HTTP 400 23514/);
   await assert.rejects(call(rest,'/lt7_events','POST',{...event,id:randomUUID(),created_by:owner,evidence_id:doc},ownerToken),/HTTP 400 23514/);
-  const pendingId=randomUUID();
-  await call(rest,'/lt6_documents','POST',{id:pendingId,firm_id:firm,case_id:cid,title:'Carga ficticia pendiente',classification:'administrativo',
-   object_path:[firm,cid,pendingId,'qa-pendiente.pdf'].join('/'),mime_type:'application/pdf',size_bytes:file.length,sha256:expected,created_by:owner},ownerToken);
+  const pendingId=randomUUID(), pendingPath=[firm,cid,pendingId,'qa-pendiente.pdf'].join('/');
+  const pending={id:pendingId,firm_id:firm,case_id:cid,title:'Carga ficticia pendiente',classification:'administrativo',
+   object_path:pendingPath,mime_type:'application/pdf',size_bytes:file.length,sha256:expected,created_by:owner};
+  const maximum=5*1024*1024;
+ seed(`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM storage.buckets WHERE id='777-legaltech-v06' AND file_size_limit=5242880 AND allowed_mime_types @> ARRAY['application/pdf']::text[] AND NOT allowed_mime_types @> ARRAY['image/gif']::text[]) THEN RAISE EXCEPTION 'Límites del bucket no corresponden'; END IF; END $$;`);
+  for(const invalid of [{mime_type:'image/gif'},{size_bytes:maximum+1}]){
+   await assert.rejects(call(rest,'/lt6_documents','POST',{...pending,...invalid},ownerToken),/HTTP 400 23514/);
+  }
+  await call(rest,'/lt6_documents','POST',pending,ownerToken);
+  for(const [mime,content,expectedStatus] of [
+   ['image/gif',Buffer.from('GIF89a formato de ensayo'),415],
+   ['application/pdf',Buffer.alloc(maximum+1,32),413],
+  ]){
+   const response=await fetch(store+'/object/777-legaltech-v06/'+pendingPath,{method:'POST',
+    headers:{'Content-Type':mime,Authorization:'Bearer '+ownerToken,'x-upsert':'false'},body:content,
+    redirect:'error',signal:AbortSignal.timeout(15000)});
+   const result=await response.json();
+   if(!response.ok){
+    assert.equal(String(result.statusCode??response.status),String(expectedStatus),'Validación de Storage '+mime+': '+String(result.code??response.status));
+   }else{
+    assert.equal(expectedStatus,413,'El formato incompatible debe ser rechazado por Storage');
+    console.log('El Storage oficial local aceptó un archivo que excede por un byte el límite configurado. Se comprueba que el objeto no queda disponible.');
+   }
+   await assert.rejects(call(store,'/object/authenticated/777-legaltech-v06/'+pendingPath,'GET',undefined,ownerToken),/HTTP (?:400|404)/);
+  }
+  console.log('Base y Storage: metadatos inválidos rechazados; ningún objeto que no coincide se puede descargar o enlazar.');
   await assert.rejects(call(rest,'/lt7_events','POST',{...event,id:randomUUID(),evidence_id:pendingId},secToken),/HTTP 400 23514/);
   console.log('Notificación administrativa: mismo expediente y clasificación, descarga privada verificada, sin visibilidad para cuentas no asignadas.');
   const proposal={id:deadline,firm_id:firm,case_id:cid,title:'Término ficticio',trigger_on:'2030-02-06',due_on:due,

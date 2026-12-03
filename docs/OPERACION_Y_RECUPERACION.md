@@ -51,7 +51,7 @@ En Linux x86-64, con Node 22.16 o posterior, Bash, OpenSSL, curl, zstd, Python 3
 
 Resultado del ensayo del 3 de diciembre de 2026:
 
-- Se aplicaron las 46 migraciones revisadas para el ensayo sobre PostgreSQL 17.11 con Auth y Storage oficiales.
+- Se aplicaron las 49 migraciones revisadas para el ensayo sobre PostgreSQL 17.11 con Auth y Storage oficiales.
 - Una cuenta ficticia abrió el portal, completó TOTP con una segunda sesión y solo vio su expediente después de registrarse la entrada. Cargó y descargó un PDF ficticio con coincidencia de bytes y SHA-256.
 - Se cerraron los servicios y se copiaron por separado la base y los archivos. Los servicios restaurados arrancaron en otros puertos. La misma cuenta se autenticó, conservó el control de doble acceso y descargó el PDF con la huella esperada.
 
@@ -64,3 +64,7 @@ En la misma instalación aislada se registraron cinco cuentas ficticias con TOTP
 Para incluir la comprobación de la interfaz, instala Playwright para Python y Chromium, y agrega `LEGALTECH_NATIVE_BROWSER=1` al comando de ensayo. Si se requiere, `LEGALTECH_PYTHON` y `LEGALTECH_CHROMIUM` seleccionan instalaciones ya disponibles. Chromium ejerció la portada, la segunda capa con TOTP, la vista de un expediente autorizado y el cierre de sesión. El transporte de prueba reenvía las llamadas del origen sintético solo a los procesos locales; no modifica la aplicación de producción ni sustituye las respuestas del servidor. La prueba de tres anchos con respuestas simuladas sigue siendo una comprobación separada.
 
 La variable `LEGALTECH_BROWSER_WIDTH` selecciona 320, 390 o 1280 píxeles (1280 por defecto). Con servicios oficiales locales y Chromium se completaron el doble acceso, las altas, la agenda de términos, la consulta de tareas, las audiencias y la descarga de su citación, y la salida. En la vista móvil se verificó la apertura y el cierre del menú, y que acceso, resumen y audiencias no requirieran desplazamiento horizontal. La emulación móvil no sustituye las pruebas de los equipos del despacho.
+
+### Límite de carga y publicación
+
+El portal y los registros de documentos rechazan archivos de más de 5 MiB. El servicio oficial local no rechazó todo exceso antes de guardar. La política exige que tamaño y tipo informados por Storage coincidan con el registro antes de permitir la descarga o el enlace como soporte. No es un antivirus ni garantiza que no se ocupen recursos de almacenamiento. Antes de habilitar expedientes reales, verificar en el entorno alojado el rechazo del exceso en la recepción y documentar el retiro de objetos inválidos de la prueba aislada.

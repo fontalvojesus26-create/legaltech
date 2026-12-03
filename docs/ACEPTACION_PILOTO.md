@@ -29,7 +29,7 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 | 19 | Buscar y filtrar expedientes | P | S comprueba listado de asignados. Falta la búsqueda por radicado con varias respuestas en la interfaz. |
 | 20 | Editar ficha y volver a consultarla | V | B: administrador guarda y rectifica partes y cuantía de un expediente importado ficticio, cierra y reabre la ficha. S conserva dos versiones y la fila de origen intacta tras la restauración; las cuentas sin rol de administración no acceden a esta ficha. |
 | 21 | Cargar PDF y Word en el expediente | V | S conserva y descarga el PDF privado; B carga un DOCX desde el portal y comprueba los bytes de la descarga. |
-| 22 | Rechazar formato y límite de tamaño | P | T cubre validaciones de archivos; faltan mensajes de interfaz y rechazo del proveedor en el entorno de aceptación. |
+| 22 | Rechazar formato y límite de tamaño | P | B rechaza archivos vacíos, incompatibles o superiores a 5 MiB antes de crear una carga. S verifica el rechazo de metadatos y que un objeto de tamaño incongruente quede inaccesible y no pueda enlazarse. Falta comprobar que el proveedor alojado rechace el exceso al recibirlo. |
 | 23 | Clasificar documentos | V | S guarda cuatro clasificaciones en expedientes ficticios. |
 | 24 | Ver y descargar según rol | V | S compara documentos visibles y descarga archivos permitidos para cada perfil asignado. |
 | 25 | Corregir clasificación y conservar historia | P | T prueba la operación de clasificación; falta verificar la historia real después de corregir en el portal. |
