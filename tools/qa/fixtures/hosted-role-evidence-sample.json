@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "synthetic": true,
+  "ref": "abcdefghijklmnopqrst",
+  "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "roles": {
+    "titular": {
+      "beforeSecondFactor": [],
+      "beforeWorkspace": [],
+      "cases": [
+        "A-ENSAYO"
+      ],
+      "documents": [
+        "administrativo",
+        "reservado",
+        "secreto_profesional",
+        "trabajo"
+      ],
+      "downloadHashesMatch": true,
+      "afterCases": [
+        "A-ENSAYO"
+      ],
+      "afterDocuments": [
+        "administrativo",
+        "reservado",
+        "secreto_profesional",
+        "trabajo"
+      ]
+    },
+    "auxiliar": {
+      "beforeSecondFactor": [],
+      "beforeWorkspace": [],
+      "cases": [
+        "A-ENSAYO"
+      ],
+      "documents": [
+        "administrativo",
+        "trabajo"
+      ],
+      "downloadHashesMatch": true,
+      "afterCases": [],
+      "afterDocuments": []
+    },
+    "secretaria": {
+      "beforeSecondFactor": [],
+      "beforeWorkspace": [],
+      "cases": [
+        "A-ENSAYO"
+      ],
+      "documents": [
+        "administrativo"
+      ],
+      "downloadHashesMatch": true,
+      "afterCases": [
+        "A-ENSAYO"
+      ],
+      "afterDocuments": [
+        "administrativo"
+      ]
+    },
+    "no_asignado": {
+      "beforeSecondFactor": [],
+      "beforeWorkspace": [],
+      "cases": [],
+      "documents": [],
+      "downloadHashesMatch": null,
+      "afterCases": [],
+      "afterDocuments": []
+    },
+    "otra_firma": {
+      "beforeSecondFactor": [],
+      "beforeWorkspace": [],
+      "cases": [
+        "B-ENSAYO"
+      ],
+      "documents": [
+        "administrativo"
+      ],
+      "downloadHashesMatch": true,
+      "afterCases": [
+        "B-ENSAYO"
+      ],
+      "afterDocuments": [
+        "administrativo"
+      ]
+    }
+  }
+}

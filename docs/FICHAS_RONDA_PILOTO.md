@@ -49,3 +49,15 @@ Por cada registro: **ficha / paso de la matriz / rol / equipo y navegador / hora
 | Decisión explícita del responsable: repetir, detener o aceptar el ensayo | 50 |
 
 Acceso indebido, pérdida de documentos, respaldo que no se puede restaurar o discrepancia no resuelta en un término detienen el ensayo. La aceptación, si llega a constar, se limita al entorno, la versión y los datos ficticios probados. Usa el [acta de la ronda](RONDA_ACEPTACION_EQUIPO.md#acta-de-la-ronda); estas fichas no son acta firmada ni aprobación.
+
+## Cotejo técnico de los cinco perfiles
+
+Después de instalar el esquema completo, la verificación técnica aislada añade al expediente A un documento de secreto profesional y al B un documento administrativo. Preparar los cuatro niveles en A; no habilitar reserva excepcional para el auxiliar. Después de pasar el primer acceso pero antes del segundo factor, y después del factor pero antes de entrar a la mesa, no debe haber expedientes visibles. Repetir la lectura después del retiro del auxiliar y comprobar que las demás cuentas mantienen el acceso que les corresponde. El perfil de la segunda firma debe ver B y su documento; comprobar solo que no ve A no basta.
+
+Registrar los resultados observados, usando únicamente los nombres de ensayo y sin credenciales. El [ejemplo simulado](../tools/qa/fixtures/hosted-role-evidence-sample.json) sirve como plantilla, no como evidencia. Cotejar la copia del resultado con:
+
+```sh
+node tools/qa/verify-hosted-role-evidence.mjs <evidencia.json> <ref-aislada> <commit-completo>
+```
+
+El cotejo es local: detecta inconsistencias en lo registrado, no interroga a Supabase, no prueba por sí mismo las políticas y no reemplaza el acta. El operador debe conservar por separado la evidencia privada de cada observación y el resultado de la prueba de tamaño.
