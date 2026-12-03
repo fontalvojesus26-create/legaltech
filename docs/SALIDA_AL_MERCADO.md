@@ -35,7 +35,7 @@ npm install --prefix "$qa_deps" --no-audit --no-fund --ignore-scripts @electric-
 LT_PGLITE="$qa_deps" node tools/qa/test-local-postgres.mjs
 ```
 
-El ensayo ejecuta los 45 pasos adaptados sobre PostgreSQL local con tablas y sesiones ficticias que representan Auth y Storage. Verifica que no haya contenedores públicos, que ambas capas sean necesarias y que los expedientes y documentos visibles coincidan con firma, rol, asignación y clasificación para cinco cuentas. También restaura una copia local y coteja los conteos de expedientes, documentos y bitácora. No equivale a validar Auth, Storage, MFA de usuarios, respaldo o recuperación en Supabase alojado.
+El ensayo ejecuta los 45 pasos adaptados sobre PostgreSQL local con tablas y sesiones ficticias que representan Auth y Storage. Verifica que no haya contenedores públicos, que ambas capas sean necesarias y que los expedientes y documentos visibles coincidan con firma, rol, asignación y clasificación para cinco cuentas. Prueba el relevo entre secretaría, auxiliar y abogado: notificación, propuesta y revisión del término, tarea asignada y cierre. Restaura la copia local, compara huellas SHA-256 de nueve conjuntos de datos y vuelve a comprobar la visibilidad de los cinco perfiles. Los objetos de almacenamiento se representan por sus metadatos; no se prueban los archivos binarios en el proveedor alojado. No equivale a validar Auth, Storage, MFA de usuarios, respaldo o recuperación en Supabase alojado.
 
 ## Repetir la prueba local del navegador
 
