@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createHash,createHmac,randomBytes,randomUUID} from 'node:crypto';
+import {createHash,randomBytes,randomUUID} from 'node:crypto';
 import {writeFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
@@ -22,8 +22,84 @@ async function call(base,path,method='GET',body,token){
  if(response.status===204||response.headers.get('content-length')==='0')return null;
  return response.headers.get('content-type')?.includes('application/pdf')?Buffer.from(await response.arrayBuffer()):response.json();
 }
-const login=()=>call(a,'/token?grant_type=password','POST',{email,password});
+const login=(userEmail=email,userPassword=password)=>call(a,'/token?grant_type=password','POST',{email:userEmail,password:userPassword});
 const logout=(token)=>call(a,'/logout?scope=local','POST',undefined,token);
+function seed(sql){
+ execFileSync('psql',['-h','127.0.0.1','-p',process.env.POSTGRES_PORT,'-U','supabase_admin','-d','postgres','--no-psqlrc','-v','ON_ERROR_STOP=1','-c',sql],{stdio:'pipe'});
+}
+async function enterQaAccount(q){
+ const outer=await login(q.email,q.password);
+ const opened=await call(rest,'/rpc/lt21_open_portal','POST',{},outer.access_token);
+ assert.equal(opened.user_id,q.id);
+ await logout(outer.access_token);
+ const inner=await login(q.email,q.password);
+ const factor=await call(a,'/factors','POST',{factor_type:'totp',friendly_name:'Prueba ficticia'},inner.access_token);
+ const c=await call(a,'/factors/'+factor.id+'/challenge','POST',{},inner.access_token);
+ const verified=await call(a,'/factors/'+factor.id+'/verify','POST',{challenge_id:c.id,code:testTotp(factor.totp.secret)},inner.access_token);
+ assert.deepEqual(await call(rest,'/lt6_cases?select=id','GET',undefined,verified.access_token),[]);
+ const access=await call(rest,'/rpc/lt21_enter_workspace','POST',{p_portal_event:opened.event_id},verified.access_token);
+ assert.equal(access.user_id,q.id);
+ return verified.access_token;
+}
+async function verifyRoleWorkflow(owner,ownerToken){
+ const otherFirm=randomUUID(), otherClient=randomUUID(), otherCase=randomUUID();
+ const specs=[
+  ['auxiliar',firm,cid,['administrativo','trabajo']],
+  ['secretaria',firm,cid,['administrativo']],
+  ['abogado',firm,null,[]],
+  ['abogado',otherFirm,otherCase,[]],
+ ];
+ const profiles=[];
+ for(const [index,[role,belongsTo,caseSeen,classes]] of specs.entries()){
+  const loginEmail='qa-rol-'+index+'@example.invalid';
+  const loginPassword=randomBytes(24).toString('hex');
+  const user=await call(a,'/admin/users','POST',{email:loginEmail,password:loginPassword,email_confirm:true},admin);
+  assert.match(user.id,/^[a-f0-9-]{36}$/);
+  profiles.push({role,belongsTo,caseSeen,classes,id:user.id,email:loginEmail,password:loginPassword});
+ }
+ const other=profiles.at(-1);
+ seed(`INSERT INTO public.lt6_firms(id,name) VALUES ('${otherFirm}','Segunda firma ficticia');
+ ${profiles.map(q=>`INSERT INTO public.lt6_staff(user_id,firm_id,display_name,role) VALUES ('${q.id}','${q.belongsTo}','Cuenta ficticia','${q.role}');`).join('\n')}
+ INSERT INTO public.lt6_clients(id,firm_id,display_name,created_by) VALUES ('${otherClient}','${otherFirm}','Segundo cliente ficticio','${other.id}');
+ INSERT INTO public.lt6_cases(id,firm_id,client_id,title,specialty,owner_id) VALUES ('${otherCase}','${otherFirm}','${otherClient}','Expediente de la segunda firma','otro','${other.id}');
+ ${profiles.slice(0,2).map(q=>`INSERT INTO public.lt6_members(firm_id,case_id,user_id,assigned_by) VALUES ('${firm}','${cid}','${q.id}','${owner}');`).join('\n')}`);
+ for(const classification of ['administrativo','trabajo','secreto_profesional']){
+  const id=randomUUID(), object=[firm,cid,id,'qa-clase.pdf'].join('/');
+  await call(rest,'/lt6_documents','POST',{id,firm_id:firm,case_id:cid,title:'PDF ficticio '+classification,classification,
+   object_path:object,mime_type:'application/pdf',size_bytes:file.length,sha256:expected,created_by:owner},ownerToken);
+  await call(store,'/object/777-legaltech-v06/'+object,'POST',file,ownerToken);
+ }
+ const expectedOwner=['administrativo','reservado','secreto_profesional','trabajo'];
+ const records=await call(rest,'/lt6_documents?select=classification&order=classification','GET',undefined,ownerToken);
+ assert.deepEqual(records.map(d=>d.classification),expectedOwner);
+ const active=[];
+ try{
+  for(const profile of profiles){
+   const token=await enterQaAccount(profile);
+   active.push(token);
+   const cases=await call(rest,'/lt6_cases?select=id','GET',undefined,token);
+   assert.deepEqual(cases,profile.caseSeen?[{id:profile.caseSeen}]:[]);
+   const files=await call(rest,'/lt6_documents?select=classification,object_path&order=classification','GET',undefined,token);
+   assert.deepEqual(files.map(d=>d.classification),profile.classes);
+   for(const d of files)assert.deepEqual(await call(store,'/object/authenticated/777-legaltech-v06/'+d.object_path,'GET',undefined,token),file);
+  }
+  const [aux,sec]=profiles;
+  const [auxToken,secToken]=active;
+  const day='2030-02-05', due='2030-02-12', deadline=randomUUID();
+  await call(rest,'/lt7_events','POST',{firm_id:firm,case_id:cid,event_on:day,kind:'notificacion',summary:'Notificación de prueba ficticia',
+    classification:'administrativo',created_by:sec.id},secToken);
+  await call(rest,'/lt6_deadlines','POST',{id:deadline,firm_id:firm,case_id:cid,title:'Término ficticio',trigger_on:day,due_on:due,
+    rule_reference:'Solo para ensayo',created_by:aux.id},auxToken);
+  const before=await call(rest,'/lt6_deadlines?select=reviewed_by,reviewed_at&id=eq.'+deadline,'GET',undefined,ownerToken);
+  assert.deepEqual(before,[{reviewed_by:null,reviewed_at:null}]);
+  await call(rest,'/lt6_deadlines?id=eq.'+deadline,'PATCH',{reviewed_by:owner,reviewed_at:new Date().toISOString()},ownerToken);
+  const after=await call(rest,'/lt6_deadlines?select=reviewed_by&id=eq.'+deadline,'GET',undefined,auxToken);
+  assert.deepEqual(after,[{reviewed_by:owner}]);
+  console.log('Cinco cuentas con TOTP y dos firmas: visibilidad por rol y clasificación, descarga autorizada, notificación y término revisado por abogado.');
+ }finally{
+  await Promise.all(active.map(token=>logout(token)));
+ }
+}
 try{
  const account=await call(a,'/admin/users','POST',{email,password,email_confirm:true},admin);
  assert.match(account.id,/^[a-f0-9-]{36}$/);
@@ -53,6 +129,7 @@ try{
  const bytes=await call(store,'/object/authenticated/777-legaltech-v06/'+path,'GET',undefined,verified.access_token);
  assert.deepEqual(bytes,file);
  assert.equal(createHash('sha256').update(bytes).digest('hex'),expected);
+ await verifyRoleWorkflow(account.id,verified.access_token);
  await logout(verified.access_token);
  if(process.env.QA_FIXTURE)await writeFile(process.env.QA_FIXTURE,JSON.stringify({email,password,totpSecret:factor.totp.secret,doc,cid,path,expected,account:account.id}),{mode:0o600,flag:'wx'});
  console.log('Flujo real de servicios locales: dos accesos, TOTP, expediente visible tras registrar entrada, PDF privado enviado y descargado con SHA-256 íntegra.');

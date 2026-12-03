@@ -56,3 +56,9 @@ Resultado del ensayo del 3 de diciembre de 2026:
 - Se cerraron los servicios y se copiaron por separado la base y los archivos. Los servicios restaurados arrancaron en otros puertos. La misma cuenta se autenticó, conservó el control de doble acceso y descargó el PDF con la huella esperada.
 
 Este resultado acredita recuperación local de los dos componentes con datos ficticios. No certifica la recuperación administrada en un plan de Supabase alojado, los tiempos de producción ni la aceptación del equipo. La prueba de navegador de este repositorio sigue usando una interfaz simulada y es evidencia separada.
+
+### Ampliación del ensayo: cinco perfiles y navegador
+
+En la misma instalación aislada se registraron cinco cuentas ficticias con TOTP, distribuidas entre dos firmas. El abogado titular vio las cuatro clasificaciones; el auxiliar asignado vio las categorías administrativa y de trabajo; secretaría vio la administrativa; el abogado no asignado no vio el expediente, y el abogado de la otra firma solo vio su propio expediente. Los perfiles autorizados descargaron exactamente los archivos visibles. Secretaría registró una notificación, el auxiliar propuso un término y el abogado lo revisó; el resultado fue visible para el auxiliar.
+
+Para incluir la comprobación de la interfaz, instala Playwright para Python y Chromium, y agrega `LEGALTECH_NATIVE_BROWSER=1` al comando de ensayo. Si se requiere, `LEGALTECH_PYTHON` y `LEGALTECH_CHROMIUM` seleccionan instalaciones ya disponibles. Chromium ejerció la portada, la segunda capa con TOTP, la vista de un expediente autorizado y el cierre de sesión. El transporte de prueba reenvía las llamadas del origen sintético solo a los procesos locales; no modifica la aplicación de producción ni sustituye las respuestas del servidor. La prueba de tres anchos con respuestas simuladas sigue siendo una comprobación separada.

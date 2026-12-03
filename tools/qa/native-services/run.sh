@@ -34,7 +34,7 @@ echo 'Cuatro componentes oficiales verificados por SHA-256.'
 # Do not talk to an existing local service by accident.
 node --input-type=module - <<'JS'
 import {createServer} from 'node:net';
-for(const port of [21680,21681,21682,21683,21684,21780,21781,21782,21783,21784]){
+for(const port of [21680,21681,21682,21683,21684,21780,21781,21782,21783,21784,21880]){
  const server=createServer();
  await new Promise((resolve,reject)=>server.once('error',reject).listen(port,'127.0.0.1',resolve));
  await new Promise((resolve,reject)=>server.close(error=>error?reject(error):resolve()));
@@ -49,7 +49,7 @@ printf '%s\n' 'host all all 127.0.0.1/32 scram-sha-256' > "$run/hba"
 "$qa/bin/postgres/share/supabase-cli/bin/supabase-postgres-init.sh" -p "$POSTGRES_PORT" -c 'listen_addresses=127.0.0.1' -c 'unix_socket_directories=' -c "hba_file=$run/hba" > "$run/postgres.log" 2>&1 &
 pgpid=$!
 cleanup() {
- for pid in "${storagepid:-}" "${restpid:-}" "${authpid:-}" "$pgpid"; do
+ for pid in "${storagepid:-}" "${restpid:-}" "${authpid:-}" "${portalpid:-}" "$pgpid"; do
    if test -n "$pid"; then kill -TERM "$pid" 2>/dev/null || true; fi
  done
  wait 2>/dev/null || true
@@ -161,6 +161,22 @@ for i in $(seq 1 70); do
  sleep 0.2
 done
 test -s "$run/fixture.json" || { echo 'No se produjo el expediente del ensayo'; exit 8; }
+
+if test "${LEGALTECH_NATIVE_BROWSER:-0}" = 1; then
+  mkdir "$run/portal" "$run/browser-cache"
+  git -C "$repo" archive HEAD public src scripts package.json | tar -xf - -C "$run/portal"
+  # Never reuse a local production configuration; only the synthetic pin.
+  printf '%s\n' '{"url":"https://abcdefghijklmnopqrst.supabase.co","publishableKey":"sb_publishable_native_qa","projectRef":"abcdefghijklmnopqrst","productionReady":true,"portalGateRequired":true}' > "$run/browser-config.json"
+  (cd "$run/portal" && LEGALTECH_STAGING_PROJECT_REF=abcdefghijklmnopqrst LEGALTECH_PUBLIC_CONFIG_FILE="$run/browser-config.json" npm run build:portal) > "$run/browser-build.log" 2>&1
+  PORT=21880 node "$run/portal/src/portal-server.mjs" > "$run/portal.log" 2>&1 & portalpid=$!
+  for i in $(seq 1 50); do
+    if curl --noproxy 127.0.0.1 --fail --silent http://127.0.0.1:21880/ >/dev/null; then break; fi
+    sleep 0.1
+  done
+  XDG_CACHE_HOME="$run/browser-cache" "${LEGALTECH_PYTHON:-python3}" "$script_dir/verify-browser.py"
+  kill -TERM "$portalpid"; wait "$portalpid" 2>/dev/null || true; portalpid=
+fi
+
 for pid in "$storagepid" "$restpid" "$authpid" "$pgpid"; do kill -TERM "$pid" 2>/dev/null || true; done
 for pid in "$storagepid" "$restpid" "$authpid" "$pgpid"; do wait "$pid" 2>/dev/null || true; done
 storagepid= restpid= authpid= pgpid=
