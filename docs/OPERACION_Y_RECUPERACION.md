@@ -25,3 +25,16 @@ Supabase advierte que el respaldo de la base de datos no incluye el contenido de
 - **Cambio de base:** no improvisar una migración inversa. Suspender nuevas escrituras según el incidente y aplicar el procedimiento probado, verificando qué información posterior al corte quedaría pendiente.
 - **Incidente de reserva o faltantes:** limitar acceso, preservar evidencias sin difundir contenido, identificar alcance y responsables, y seguir el procedimiento de respuesta de la firma. No restaurar ni reabrir antes de comprobar seguridad e integridad.
 - La reapertura exige revisión de roles y firmas, documentos, bitácora y evidencia de datos recuperados; anotar quién verificó y en qué versión.
+
+## Preparar una instalación de Supabase aislada para aceptación
+
+Desde la raíz del repositorio, `node tools/qa/create-native-workdir.mjs` genera un directorio nuevo con PostgreSQL 17, migraciones de ensayo, registro público desactivado y sin vinculación a un proyecto remoto. No ejecuta migraciones. En un equipo compatible con el [entorno nativo experimental de Supabase](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes) que pueda descargar los servicios oficiales, ejecuta:
+
+```sh
+trial=$(node tools/qa/create-native-workdir.mjs)
+cd "$trial"
+supabase start --runtime native --stack legaltech-qa-native \
+  --exclude realtime,functions,studio,mail,analytics,pooler --eager
+```
+
+Ejecuta estas pruebas solo dentro de ese directorio y contra la URL local que devuelve el CLI. No uses `supabase link`, `--remote` ni configuración o credenciales de producción. La comprobación debe usar cuentas y archivos ficticios. No imprimas ni guardes las claves locales en el repositorio. El camino nativo no queda certificado hasta completar inicio, doble factor, permisos y manejo de objetos. Si la estación no permite ejecutarlo, usa un entorno aislado compatible, no la base de producción.

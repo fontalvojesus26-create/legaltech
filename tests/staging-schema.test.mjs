@@ -14,3 +14,23 @@ test('el esquema de ensayo excluye aprovisionamiento piloto, tareas remotas y re
   assert.match(get('20261105141756'),/CREATE POLICY lt45_active_case/);
   assert.throws(()=>adaptMigration('20991231000000_test.sql','SELECT net.http_post();'),/Dependencia de red/);
 });
+
+test('el proyecto local se prepara en un directorio nuevo sin versión enlazada, claves ni datos de la firma',async()=>{
+  const {createNativeWorkspace}=await import('../tools/qa/create-native-workdir.mjs');
+  const {readFile,readdir,rm}=await import('node:fs/promises');
+  const {join}=await import('node:path');
+  const workspace=await createNativeWorkspace();
+  try{
+    assert.deepEqual(await readdir(workspace),['supabase']);
+    const files=await readdir(join(workspace,'supabase'));
+    assert.deepEqual(files.sort(),['config.toml','migrations']);
+    const config=await readFile(join(workspace,'supabase','config.toml'),'utf8');
+    assert.match(config,/project_id = "legaltech-qa-native"/);
+    assert.match(config,/enable_signup = false/);
+    assert.match(config,/\[db.seed\]\nenabled = false/);
+    assert.doesNotMatch(config,/wwiyzwsgtwctuyxgjyjj|jwt_secret|service_role/);
+    assert.equal((await readdir(join(workspace,'supabase','migrations'))).length,45);
+  }finally{
+    await rm(workspace,{recursive:true,force:true});
+  }
+});
