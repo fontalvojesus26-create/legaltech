@@ -28,7 +28,7 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 | 18 | Manejar radicado incompleto o duplicado | P | Hay pruebas de validación de importaciones en T; falta confirmar el mensaje y la prevención en el recorrido conectado. |
 | 19 | Buscar y filtrar expedientes | P | S comprueba listado de asignados. Falta la búsqueda por radicado con varias respuestas en la interfaz. |
 | 20 | Editar ficha y volver a consultarla | P | T valida datos de ficha; falta guardar, salir y volver a abrir en el portal conectado. |
-| 21 | Cargar PDF y Word en el expediente | P | S carga PDF real de prueba; falta incorporar Word por la interfaz conectada. |
+| 21 | Cargar PDF y Word en el expediente | V | S conserva y descarga el PDF privado; B carga un DOCX desde el portal y comprueba los bytes de la descarga. |
 | 22 | Rechazar formato y límite de tamaño | P | T cubre validaciones de archivos; faltan mensajes de interfaz y rechazo del proveedor en el entorno de aceptación. |
 | 23 | Clasificar documentos | V | S guarda cuatro clasificaciones en expedientes ficticios. |
 | 24 | Ver y descargar según rol | V | S compara documentos visibles y descarga archivos permitidos para cada perfil asignado. |
@@ -50,7 +50,7 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 | 40 | Conciliar tablero de estados | P | B coteja un vencimiento antes y después del cierre. Falta reconciliar el tablero con múltiples fechas y estados. |
 | 41 | Verificar usuario y hora de acceso | P | S confirma que la entrada quedó registrada; falta consultar el reporte administrativo con usuario y hora. |
 | 42 | Registrar usuario, fecha y cambio crítico | P | PGL conserva la bitácora; falta cotejar contenido y responsables de una secuencia de cambios desde la vista operativa. |
-| 43 | Interrumpir carga y evitar un estado engañoso | P | T cubre reintento sin duplicación; falta interrumpir la carga en el recorrido conectado y revisar su estado. |
+| 43 | Interrumpir carga y evitar un estado engañoso | V | B corta la carga de Word antes de llegar a Storage y después de que Storage guarda el objeto. El portal no confirma hasta recuperar, y crea una sola versión por archivo. |
 | 44 | Repetir en los equipos de la firma | P | B conecta Chrome de prueba en escritorio y en vistas móviles de 320 y 390 px. Faltan dispositivos y navegadores del equipo. |
 | 45 | Registrar defectos, prioridad y evidencia | P | La vista móvil conectada reveló y permitió corregir el desborde de la barra de acciones a 320 px. Falta cerrar la ronda con el equipo. |
 | 46 | Resolver bloqueos y defectos de reserva | P | Pruebas de aislamiento local superadas; falta completar el inventario general y aplicar cierre sobre sus resultados. |

@@ -113,3 +113,27 @@ test('Office: carga XLSX y PPTX privados y usa un identificador estable para la 
   assert.equal(version.group_id,u);assert.equal(version.previous_id,undefined);
  }
 });
+
+test('reintento: distingue objeto ausente envuelto en HTTP 400 de otros errores',async()=>{
+ const cases=[
+  {status:400,body:{statusCode:'404',error:'not_found',code:'NoSuchKey'},missing:true},
+  {status:400,body:{statusCode:'404',error:'not_found',code:'NoSuchBucket'},missing:false},
+  {status:400,body:{statusCode:'403',error:'unauthorized',code:'AccessDenied'},missing:false},
+  {status:403,body:{statusCode:'404',error:'not_found',code:'NoSuchKey'},missing:false},
+ ];
+ for(const {status,body,missing} of cases){
+  const m=mockRemote();
+  let writes=0;
+  const file={size:good.length,type:metadata.mime_type,arrayBuffer:async()=>good.buffer.slice(good.byteOffset,good.byteOffset+good.byteLength)};
+  const c=await login({fetch:async(uri,opt)=>{
+   if(uri.includes('/storage/v1/object/authenticated/')&&!writes)return r(body,status);
+   if(uri.includes('/storage/v1/object/777-legaltech-v06/')){
+    assert.equal(opt.headers['x-upsert'],'false');writes++;return r({},201);
+   }
+   return m.fetch(uri,opt);
+  }});
+  if(missing)assert.equal((await c.retryDocumentUpload({document:metadata,file})).verified,true);
+  else await assert.rejects(c.retryDocumentUpload({document:metadata,file}),/Acceso al documento denegado/);
+  assert.equal(writes,Number(missing));
+ }
+});

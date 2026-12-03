@@ -3,6 +3,8 @@ import base64
 import hashlib
 import hmac
 import json
+import io
+import zipfile
 import os
 import time
 from pathlib import Path
@@ -29,6 +31,15 @@ def code():
     return f"{(int.from_bytes(data[start:start+4], 'big') & 0x7fffffff) % 1000000:06}"
 
 
+def synthetic_word():
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as doc:
+        doc.writestr('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
+        doc.writestr('_rels/.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')
+        doc.writestr('word/document.xml', '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Documento de ensayo ficticio.</w:t></w:r></w:p></w:body></w:document>')
+    return buffer.getvalue()
+
+
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(headless=True, **options)
     width = int(os.environ.get('LEGALTECH_BROWSER_WIDTH', '1280'))
@@ -38,6 +49,7 @@ with sync_playwright() as playwright:
                             is_mobile=mobile, has_touch=mobile)
     errors, prevented, requests = [], [], []
     closing = False
+    interruptions = {'qa-before.docx': 'before', 'qa-after.docx': 'after'}
     page.on('pageerror', lambda error: errors.append(str(error)))
 
     def forward_request(route):
@@ -60,8 +72,16 @@ with sync_playwright() as playwright:
         target = f'http://127.0.0.1:{services[prefix]}' + url.path[len(prefix):]
         if url.query:
             target += '?' + url.query
+        interruption = (interruptions.pop(url.path.rsplit('/', 1)[-1], None)
+                        if prefix == '/storage/v1' and route.request.method == 'POST' else None)
+        if interruption == 'before':
+            return route.abort('connectionreset')
         reply = route.fetch(url=target, headers=headers, max_redirects=0, timeout=12000)
         requests.append((url.path, reply.status))
+        if url.path.endswith('/qa-before.docx') and route.request.method == 'GET' and not reply.ok:
+            assert (reply.status, reply.json().get('code')) == (400, 'NoSuchKey')
+        if interruption == 'after' and reply.ok:
+            return route.abort('connectionreset')
         return route.fulfill(response=reply, headers={**reply.headers, **cors})
 
     def forward(route):
@@ -262,6 +282,46 @@ with sync_playwright() as playwright:
         hearing_row.get_by_role('button', name='Ver audiencia e historial').click()
         expect(history).to_have_count(3)
         print('Audiencia conectada: alta, citación verificada, cambio de fecha en Bogotá, cancelación y reapertura del historial.')
+        open_view('office')
+        expect(page.locator('#office-panel')).to_be_visible()
+        page.select_option('#office-case', case_row['id'])
+        word_bytes = synthetic_word()
+        for stage in ('before', 'after'):
+            title = 'Word de ensayo ' + stage
+            page.fill('#office-title', title)
+            page.select_option('#office-class', 'administrativo')
+            page.fill('#office-note', 'Cotejo ficticio de recuperación desde el portal')
+            page.locator('#office-file').set_input_files({
+                'name': 'qa-' + stage + '.docx',
+                'mimeType': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                'buffer': word_bytes,
+            })
+            begin = len(requests)
+            save = page.locator('#office-submit')
+            save.click()
+            expect(save).to_have_text('Reintentar guardado')
+            expect(save).to_be_enabled()
+            card = page.locator('#office-files article').filter(has_text=title)
+            expect(card).to_have_count(0)
+            expect(page.locator('#notice')).to_have_class('error')
+            expect(page.locator('#notice')).to_contain_text('Reintenta el guardado')
+            save.click()
+            expect(page.locator('#notice')).to_have_text('Archivo guardado con su versión e historial.')
+            expect(card).to_have_count(1)
+            expect(card).to_contain_text('versión 1')
+            files = requests[begin:]
+            assert sum(item == ('/rest/v1/lt6_documents', 201) for item in files) == 1
+            assert sum(item == ('/rest/v1/lt16_document_versions', 201) for item in files) == 1
+            write_calls = [status for path, status in files
+                           if path.startswith('/storage/v1/object/777-legaltech-v06/')
+                           and path.endswith('/qa-' + stage + '.docx')]
+            assert len(write_calls) == 1 and write_calls[0] in (200, 201), write_calls
+            card.get_by_text('Versiones y archivos originales').click()
+            with page.expect_download() as docx:
+                card.get_by_role('button', name='Descargar versión 1').click()
+            assert docx.value.path().read_bytes() == word_bytes
+        assert not interruptions
+        print('Word conectado: cortes antes y después de guardar, sin éxito prematuro, una versión y recuperación byte a byte.')
         page.locator('#logout').click()
         expect(page.locator('#gate-form')).to_be_visible()
         assert not errors and not prevented, (errors, prevented)

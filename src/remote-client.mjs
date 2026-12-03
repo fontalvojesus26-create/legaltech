@@ -511,7 +511,7 @@ export function createRemoteClient(rawConfig,fetchFn=fetch){
   async retryDocumentUpload({document,file}){
    if(!document||!uuidPattern.test(document.id))throw Error('Registro inválido');const rows=await api('/rest/v1/lt6_documents?id=eq.'+encode(document.id));const d=rows[0];if(!d)throw Error('Registro no accesible');
    if(!file||file.size!==Number(d.size_bytes)||file.type!==d.mime_type)throw Error('El archivo no coincide con el registro de carga');const bytes=await file.arrayBuffer();const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(n=>n.toString(16).padStart(2,'0')).join('');if(hash!==d.sha256)throw Error('El archivo no coincide con la huella registrada');
-   try{await this.downloadDocument(d);return{id:d.id,metadata:d,verified:true};}catch(e){if(!e.message.includes('HTTP 404'))throw e;}
+   try{await this.downloadDocument(d);return{id:d.id,metadata:d,verified:true};}catch(e){if(e.storageMissing!==true)throw e;}
    await refreshIfNeeded();const token=requireSession(session);const res=await fetchFn(config.url+'/storage/v1/object/777-legaltech-v06/'+d.object_path,{method:'POST',headers:{apikey:config.publishableKey,Authorization:'Bearer '+token,'Content-Type':d.mime_type,'x-upsert':'false'},body:bytes});if(!res.ok)throw Error('No se completó la carga: HTTP '+res.status);await this.downloadDocument(d);return{id:d.id,metadata:d,verified:true};
   },
   async uploadDocument({firmId,caseId,title,classification,file}){
@@ -535,7 +535,10 @@ export function createRemoteClient(rawConfig,fetchFn=fetch){
    if(!r.ok){const e=Error('La carga quedó incompleta. Puede reintentar con el mismo registro y archivo. HTTP '+r.status);e.document=metadata;throw e;}
    await this.downloadDocument(metadata);
    return {id:documentId,objectPath,sha256:hex,metadata,verified:true};
-   }catch(e){e.document=metadata;throw e;}
+   }catch(e){
+    const issue=e instanceof TypeError?Error('No se pudo confirmar la carga. Reintenta el guardado con el mismo archivo.',{cause:e}):e;
+    issue.document=metadata;throw issue;
+   }
   },
   // La descarga requiere el registro completo visible por RLS; no acepta una ruta suelta.
   // El digest SHA-256 se coteja ANTES de entregar el archivo al navegador.
@@ -554,7 +557,19 @@ export function createRemoteClient(rawConfig,fetchFn=fetch){
    const r=await fetchFn(`${config.url}/storage/v1/object/authenticated/777-legaltech-v06/${objectPath}`,{
     headers:{apikey:config.publishableKey,Authorization:`Bearer ${token}`}
    });
-   if(!r.ok)throw Error('Acceso al documento denegado: HTTP '+r.status);
+   if(!r.ok){
+    const issue=Error('Acceso al documento denegado: HTTP '+r.status);
+    issue.storageMissing=r.status===404;
+    if(r.status===400){
+     // The official authenticated endpoint wraps an absent object in HTTP 400.
+     // Do not retry malformed requests or authorization failures.
+     try{
+      const data=await r.json();
+      issue.storageMissing=String(data?.statusCode)==='404'&&data?.error==='not_found'&&data?.code==='NoSuchKey';
+     }catch{}
+    }
+    throw issue;
+   }
    const bytes=await r.arrayBuffer();
    if(bytes.byteLength!==Number(size) || bytes.byteLength>5242880)throw Error('Integridad fallida: tamaño distinto del registro');
    const digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(n=>n.toString(16).padStart(2,'0')).join('');
