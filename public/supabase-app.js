@@ -22,7 +22,7 @@ import {mountTasks} from '/task-ui.js';
 import {mountImportedProcesses} from '/import-ui.js';
 import {mountLegalLibrary} from '/legal-ui.js';
 import { createRemoteClient } from '/remote-client.mjs';
-import {buildDeadlineBoard, todayBogota} from '/deadline-board.mjs';
+import {todayBogota} from '/deadline-board.mjs';
 const $=id=>document.getElementById(id);
 const state={client:null,staff:null,access:null,cases:[],clients:[],staffList:[]};
 let noticeTimer;const notice=(txt,error=false)=>{const node=$('notice');clearTimeout(noticeTimer);node.className=error?'error':'success';node.textContent=txt;if(!error)noticeTimer=setTimeout(()=>{node.textContent='';node.className='';},8000);};
@@ -70,22 +70,26 @@ async function refresh(){
  cases.forEach(c=>{ for(const id of ['deadline-case','document-case','event-case','member-case'])$(id).append(option(c.id,c.title)); });
  await Promise.all([renderDeadlines(),renderDocuments(),renderEvents(),renderMembers(),renderGlobalDeadlineBoard()]);
 }
+let boardRequest=0;
 async function renderGlobalDeadlineBoard(){
+ const request=++boardRequest,client=state.client;
+ const today=todayBogota(), scope={from:today,to:today,mine:false,kind:'termino'};
+ const [summary,rows]=await Promise.all([client.getAgendaSummary(scope),client.listAgenda({...scope,scope:'alerts'})]);
+ if(request!==boardRequest||state.client!==client)return;
+ const nextWeek=new Date(Date.parse(summary.today+'T00:00:00Z')+7*86400000).toISOString().slice(0,10);
  const target=$('global-deadlines');target.replaceChildren();
- const all=await state.client.listAllDeadlines();
- const board=buildDeadlineBoard(all,{today:todayBogota(),windowDays:7});
- $('count-overdue').textContent=board.counts.vencido;
- $('count-soon').textContent=board.counts.proximo;
- $('count-unreviewed').textContent=board.counts.sin_revision;
- if(all.length===300)target.append(el('p','Mostrando solo los primeros 300 términos. Consulte el expediente para un listado completo.','muted'));
- for(const d of board.items.filter(x=>x.status!=='cumplido').slice(0,15)){
+ $('count-overdue').textContent=summary.overdue;
+ $('count-soon').textContent=summary.soon;
+ $('count-unreviewed').textContent=summary.unreviewed;
+ for(const d of rows.slice(0,15)){
   const related=state.cases.find(c=>c.id===d.case_id);
-  const label= d.status==='vencido'?'FECHA VENCIDA':d.status==='proximo'?'Próximo':'Posterior';
+  const label=d.due_on<summary.today?'FECHA VENCIDA':d.due_on===summary.today?'Hoy':d.due_on<nextWeek?'Próximo':'Posterior';
   const item=el('div',`${label} · ${d.due_on} · ${d.title}`,'item');
-  item.append(el('div',`${related?.title||'Expediente asignado'} · ${d.reviewed_at?'Revisión registrada':'SIN REVISIÓN JURÍDICA'}`,'small muted'));
+  item.append(el('div',`${related?.title||'Expediente asignado'} · ${d.unreviewed?'SIN REVISIÓN JURÍDICA':'Revisión registrada'}`,'small muted'));
   target.append(item);
  }
- if(board.items.length===0)target.append(el('p','No hay términos visibles.','muted'));
+ if(rows.length>15)target.append(el('p','Se muestran 15 avisos. Consulta la agenda para ver todos.','muted'));
+ if(!rows.length)target.append(el('p','No hay avisos de términos visibles.','muted'));
 }
 let deadlineRequest=0;
 async function renderDeadlines(){
@@ -106,7 +110,8 @@ async function renderDeadlines(){
   if(d.notification)item.append(el('p',`Notificación: ${d.notification.event_on} · ${d.notification.summary} · Soporte: ${d.notification.evidence?.title||'no disponible'}`,'small'));
   if(d.notification?.evidence)item.append(supportDownload(d.notification.evidence));
   if(d.accountable_lawyer_id)item.append(el('p',`Responsable: ${d.accountable?.display_name||'abogado titular registrado'}`,'small'));
-  item.append(el('p',d.reviewed_at?'Revisado por abogado':'Pendiente de revisión','small'));
+  item.append(el('p',d.completed_at?'Cumplido':d.reviewed_at?'Revisado por abogado':'Pendiente de revisión','small'));
+  if(d.completed_at&&d.completion_note)item.append(el('p',d.completion_note,'small muted'));
   if(d.reviewed_at&&!d.completed_at && state.staff.role==='abogado'){const note=el('input');note.placeholder='Constancia de cumplimiento (mínimo 5 caracteres)';const b=el('button','Cerrar término');b.addEventListener('click',()=>safe(async()=>{await state.client.closeDeadline({id:d.id,note:note.value});await Promise.all([renderDeadlines(),renderGlobalDeadlineBoard()]);}));item.append(note,b);}
   if(!d.reviewed_at&&state.staff.role==='abogado'){const b=el('button','Registrar revisión');b.addEventListener('click',async()=>safe(async()=>{await state.client.reviewDeadline(d.id);await Promise.all([renderDeadlines(),renderGlobalDeadlineBoard()]);}));item.append(b);}
   $('deadline-list').append(item);

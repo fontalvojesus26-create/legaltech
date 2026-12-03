@@ -47,7 +47,7 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 | 37 | Mostrar tarea a su responsable | V | S comprueba que la cuenta asignada lee la tarea vigente. |
 | 38 | Reasignar tarea y conciliar pendientes | V | S comprueba que pasan de auxiliar a secretaría en pendientes y agenda personal. B verifica las tres versiones y la constancia de cierre. |
 | 39 | Registrar avance y cerrar tarea con evidencia | V | S crea segunda revisión, agrega constancia de cotejo y comprueba el cierre leído por el abogado. |
-| 40 | Conciliar tablero de estados | P | B coteja un vencimiento antes y después del cierre. Falta reconciliar el tablero con múltiples fechas y estados. |
+| 40 | Conciliar tablero de estados | V | B concilia resumen y agenda con cuatro términos vigentes, dos expedientes y 305 cierres históricos. Verifica el corte de siete días, excluye los cumplidos de los avisos y conserva sus constancias en el expediente. |
 | 41 | Verificar usuario y hora de acceso | V | B comprueba usuario, ambas capas, hora de Bogotá, filtro y CSV en UTC. S rechaza la consulta del abogado sin atribución administrativa. |
 | 42 | Registrar usuario, fecha y cambio crítico | V | B comprueba la bitácora de suspensión y reactivación de cuenta ficticia; S verifica autor, persona afectada, hora y motivo tras la restauración. |
 | 43 | Interrumpir carga y evitar un estado engañoso | V | B corta la carga de Word antes de llegar a Storage y después de que Storage guarda el objeto. El portal no confirma hasta recuperar, y crea una sola versión por archivo. |

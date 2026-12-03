@@ -354,7 +354,10 @@ try{
  INSERT INTO public.lt11_case_registry(case_id,firm_id,batch_id,source_key,claimant_label,control_label,retrieval_status,docket_raw,dockets)
   SELECT '${secondImportedCase}',r.firm_id,r.batch_id,'qa-otra-ficha','Segundo expediente importado QA','Control de coincidencia','por_buscar','${docket}',ARRAY['${docket}']
   FROM public.lt11_case_registry r WHERE r.case_id='${cid}';
- UPDATE public.lt11_import_batches SET matter_count=2 WHERE firm_id='${firm}';`);
+ UPDATE public.lt11_import_batches SET matter_count=2 WHERE firm_id='${firm}';
+ INSERT INTO public.lt6_deadlines(firm_id,case_id,title,due_on,rule_reference,created_by,reviewed_by,reviewed_at,completed_by,completed_at,completion_note)
+  SELECT '${firm}','${secondImportedCase}','Término histórico QA '||i,'2010-01-01'::date+i,'Simulación sin efecto jurídico',
+   '${account.id}','${account.id}',now(),'${account.id}',now(),'Cierre del antecedente ficticio' FROM generate_series(1,305)i;`);
  if(process.env.QA_FIXTURE)await writeFile(process.env.QA_FIXTURE,JSON.stringify({email,password,totpSecret:factor.totp.secret,doc,cid,path,expected,account:account.id,hearing,eventId,deadline,staff,docket,secondImportedCase}),{mode:0o600,flag:'wx'});
  console.log('Flujo real de servicios locales: dos accesos, TOTP, expediente visible tras registrar entrada, PDF privado enviado y descargado con SHA-256 íntegra.');
 }catch(e){console.error('Flujo de servicios locales no completado:',String(e.message??e).split('\n')[0]);process.exitCode=1;}

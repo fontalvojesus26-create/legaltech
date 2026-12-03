@@ -8,7 +8,9 @@ import io
 import zipfile
 import os
 import time
+from datetime import datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 from urllib.parse import urlparse
 
 from playwright.sync_api import Error as BrowserError, expect, sync_playwright
@@ -224,6 +226,43 @@ with sync_playwright() as playwright:
         expect(entry).to_have_count(0)
         expect(agenda_list).to_contain_text('No hay pendientes')
         print('Agenda conectada: fecha vencida, advertencia, filtro, revisión de abogado y desaparición al cerrar con constancia.')
+        today = datetime.now(ZoneInfo('America/Bogota')).date()
+        board_dates = [
+            ('QA vigente hoy', today, case_row['id']),
+            ('QA vigente último día de la ventana', today + timedelta(days=6), case_row['id']),
+            ('QA posterior a la ventana', today + timedelta(days=7), case_row['id']),
+            ('QA vigente de otro expediente', today + timedelta(days=2), fixture['secondImportedCase']),
+        ]
+        for title, due, matter in board_dates:
+            open_view('terms')
+            page.select_option('#deadline-case', matter)
+            page.fill('#deadline-title', title)
+            page.fill('#deadline-due', due.isoformat())
+            page.fill('#deadline-rule', 'Ensayo del tablero sin efecto jurídico')
+            page.locator('#deadline-form button[type=submit]').click()
+            expect(page.locator('#deadline-list .item').filter(has_text=title)).to_have_count(1)
+        open_view('overview')
+        overview = page.locator('#global-deadlines')
+        expect(page.locator('#count-overdue')).to_have_text('0')
+        expect(page.locator('#count-soon')).to_have_text('3')
+        expect(page.locator('#count-unreviewed')).to_have_text('4')
+        expect(overview.locator('.item')).to_have_count(4)
+        expect(overview).to_contain_text('Posterior · '+(today+timedelta(days=7)).isoformat())
+        expect(overview).not_to_contain_text('Término histórico QA')
+        open_view('agenda')
+        page.select_option('#agenda-case', case_row['id'])
+        page.select_option('#agenda-kind', 'termino')
+        page.locator('[data-agenda-scope=soon]').click()
+        expect(page.locator('#agenda-soon')).to_have_text('2')
+        expect(page.locator('#agenda-unreviewed')).to_have_text('3')
+        expect(agenda_list.locator('article')).to_have_count(2)
+        expect(agenda_list).not_to_contain_text('QA vigente de otro expediente')
+        expect(agenda_list).not_to_contain_text('QA posterior a la ventana')
+        expect(agenda_list).not_to_contain_text(term_title)
+        open_view('terms')
+        page.select_option('#deadline-case', case_row['id'])
+        expect(page.locator('#deadline-list .item').filter(has_text=term_title)).to_contain_text('Cumplido')
+        print('Tablero conciliado: cuatro vigentes, ventana hasta el día seis, filtro por expediente y 305 cierres excluidos.')
         open_view('tasks')
         task_filter = page.locator('#task-filter')
         expect(task_filter).to_be_visible()

@@ -47,6 +47,9 @@ with sync_playwright() as pw:
             elif p=='/rest/v1/lt6_staff': body=[profile]
             elif p=='/rest/v1/rpc/lt17_access_profile': body={'is_admin':False,'marketing':False}
             elif p=='/rest/v1/rpc/lt34_times': body=None
+            elif p=='/rest/v1/rpc/lt15_agenda_summary':
+                body={**dict.fromkeys(['overdue','today_count','soon','unreviewed','undated','alerts'],0),
+                      'today':route.request.post_data_json['p_from'],'days':[]}
             elif p=='/rest/v1/rpc/lt28_alerts':
                 body={**dict.fromkeys(['total','unread','critical','snoozed','attention'],0),
                       'today':'2030-02-05','refreshed_at':'2030-02-05T12:00:00Z','mine':False}
