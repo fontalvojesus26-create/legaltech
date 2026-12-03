@@ -34,20 +34,20 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 | 24 | Ver y descargar según rol | V | S compara documentos visibles y descarga archivos permitidos para cada perfil asignado. |
 | 25 | Corregir clasificación y conservar historia | P | T prueba la operación de clasificación; falta verificar la historia real después de corregir en el portal. |
 | 26 | Registrar notificación y soporte | P | S registra la notificación; falta comprobar el vínculo a su documento de soporte en la vista. |
-| 27 | Registrar audiencia y citación | P | T cubre calendario; falta una audiencia persistida con hora, responsable y enlace de respaldo en el entorno conectado. |
+| 27 | Registrar audiencia y citación | P | El portal registra una actuación tipo audiencia con fecha y resumen. Faltan hora, responsable y citación vinculados. |
 | 28 | Mostrar hora de Colombia | P | T comprueba reglas de fecha; falta confirmar la presentación de la hora en el equipo de aceptación. |
-| 29 | Reprogramar audiencia | N | Falta comprobar la fecha anterior y la vigente contra la agenda compartida. |
+| 29 | Reprogramar audiencia | N | La agenda actual solo recibe tareas y términos. Falta implementar reprogramación con fecha anterior y vigente; ver [criterio específico](ACEPTACION_AUDIENCIAS.md). |
 | 30 | Reconstruir cronología con soportes | P | S conserva notificaciones y PGL el relato de actuaciones; falta recorrer los soportes desde la interfaz. |
 | 31 | Proponer término con origen, soporte y responsable | P | S permite propuesta con fecha de origen; falta el vínculo visible al soporte y al responsable. |
 | 32 | Cotejar cálculo manual | N | Falta una matriz de fechas previamente validada por jurisdicción. El término ficticio del ensayo no tiene efecto jurídico. |
 | 33 | Reservar validación al abogado | P | T y PGL cubren roles; S prueba la revisión positiva. Falta acreditar el contraste con otra cuenta en el flujo conectado. |
 | 34 | Rectificar y solicitar nueva revisión | P | T cubre rectificación local; falta verificar en el portal conectado que se invalide la revisión previa. |
-| 35 | Alertar vencimiento y registrar cierre | P | S confirma cierre con constancia. Falta ver una alerta disparada y que se actualice al cerrar. |
+| 35 | Alertar vencimiento y registrar cierre | V | B muestra el aviso de término vencido en la agenda, lo abre desde su fecha y confirma que desaparece al cerrar con constancia. No prueba avisos externos. |
 | 36 | Crear tarea con expediente, responsable y plazo | V | S crea tarea pendiente con auxiliar asignado y plazo ficticio. |
 | 37 | Mostrar tarea a su responsable | V | S comprueba que la cuenta asignada lee la tarea vigente. |
 | 38 | Reasignar tarea y conciliar pendientes | N | Falta verificar el cambio de responsable y su efecto en ambas vistas. |
 | 39 | Registrar avance y cerrar tarea con evidencia | V | S crea segunda revisión, agrega constancia de cotejo y comprueba el cierre leído por el abogado. |
-| 40 | Conciliar tablero de estados | P | T cubre cómputos del tablero; falta cotejar contra una combinación de fechas conectadas. |
+| 40 | Conciliar tablero de estados | P | B coteja un vencimiento antes y después del cierre. Falta reconciliar el tablero con múltiples fechas y estados. |
 | 41 | Verificar usuario y hora de acceso | P | S confirma que la entrada quedó registrada; falta consultar el reporte administrativo con usuario y hora. |
 | 42 | Registrar usuario, fecha y cambio crítico | P | PGL conserva la bitácora; falta cotejar contenido y responsables de una secuencia de cambios desde la vista operativa. |
 | 43 | Interrumpir carga y evitar un estado engañoso | P | T cubre reintento sin duplicación; falta interrumpir la carga en el recorrido conectado y revisar su estado. |
