@@ -1,6 +1,6 @@
 # 777 Legaltech: control de salida al mercado
 
-Consulta la [matriz de 50 pasos de aceptación](ACEPTACION_PILOTO.md) y el [guion de la ronda con el despacho](RONDA_ACEPTACION_EQUIPO.md). Los resultados técnicos locales no cuentan como aceptación del equipo.
+Consulta la [matriz de 50 pasos de aceptación](ACEPTACION_PILOTO.md) y el [guion de la ronda con el despacho](RONDA_ACEPTACION_EQUIPO.md). Los resultados técnicos locales no cuentan como aceptación del equipo. Para cerrar los pasos pendientes, usa el [inventario de cierre](CIERRE_PILOTO.md).
 
 Ámbito inicial propuesto: producto para firmas colombianas. El piloto no autoriza tratar expedientes reales ni publicar el producto. La unidad de aprobación es la versión exacta, el entorno identificado y pruebas que se puedan repetir.
 

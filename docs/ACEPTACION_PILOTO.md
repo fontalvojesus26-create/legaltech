@@ -53,17 +53,17 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 | 43 | Interrumpir carga y evitar un estado engañoso | V | B corta la carga de Word antes de llegar a Storage y después de que Storage guarda el objeto. El portal no confirma hasta recuperar, y crea una sola versión por archivo. |
 | 44 | Repetir en los equipos de la firma | P | B conecta Chrome de prueba en escritorio y en vistas móviles de 320 y 390 px. Faltan dispositivos y navegadores del equipo. |
 | 45 | Registrar defectos, prioridad y evidencia | P | El [registro técnico](REGISTRO_DEFECTOS_PILOTO.md) reúne los defectos, su prioridad y la comprobación pendiente en el equipo. Falta cerrar la ronda con el equipo. |
-| 46 | Resolver bloqueos y defectos de reserva | P | Pruebas de aislamiento local superadas; falta completar el inventario general y aplicar cierre sobre sus resultados. |
-| 47 | Confirmar correcciones y regresiones | V | Candidato técnico identificado abajo: 209 pruebas automatizadas, dos paquetes idénticos y repetición del flujo conectado a servicios oficiales locales después de empaquetar. La ronda alojada no está incluida. |
+| 46 | Resolver bloqueos y defectos de reserva | P | El [inventario de cierre](CIERRE_PILOTO.md) fija orden, responsables por función, evidencias y criterios de suspensión. Faltan la prueba alojada, la designación y el cierre de defectos por el equipo. |
+| 47 | Confirmar correcciones y regresiones | V | Candidato técnico identificado abajo: 214 pruebas automatizadas, dos paquetes idénticos y repetición del flujo conectado a servicios oficiales locales después de empaquetar. La ronda alojada no está incluida. |
 | 48 | Relevar un expediente entre tres roles | V | B: secretaría registra con soporte, el auxiliar coteja el mismo archivo y deja constancia, y el titular revisa y retira el acceso del auxiliar sin afectar a secretaría. S conserva el historial sin devolver el permiso; la ronda con el equipo sigue aparte. |
 | 49 | Consolidar acta con evidencias y pendientes | P | Se preparó la [plantilla de acta](RONDA_ACEPTACION_EQUIPO.md#acta-de-la-ronda). Falta ejecutar la ronda y adjuntar sus resultados. |
 | 50 | Aprobar piloto y decidir el paso a etapa 2 | N | Sin aprobación ni autorización de uso con expedientes reales. |
 
 ## Candidato técnico verificado
 
-- Commit de código: [`5e1283364b6d2bea5191898bba8796d48c3f9992`](https://github.com/fontalvojesus26-create/legaltech/commit/5e1283364b6d2bea5191898bba8796d48c3f9992). Se documenta aquí después de la prueba; la huella corresponde a ese commit, no a esta acta.
-- SHA-256 del paquete desconectado, generado dos veces: `c8a33bcfe1143e89f315a7ac5000b61b90aa8b95d300fa3cecff6b1d7fbb5fca`. El paquete no habilita producción.
-- Desde el commit exacto, a 390 px: segundo inicio de sesión con carga lenta, TOTP, flujos de expedientes y restauración con datos ficticios. La misma versión de código también pasó la comprobación local a 1280 px.
+- Commit de código: [`2cf209df371dba7d54cc7f85daf5f807604286a1`](https://github.com/fontalvojesus26-create/legaltech/commit/2cf209df371dba7d54cc7f85daf5f807604286a1). Se documenta aquí después de la prueba; la huella corresponde a ese commit, no a esta acta.
+- SHA-256 del paquete desconectado, generado dos veces: `1f1fe3bdc00d15e94b7b9dbadb1b81788682fd587bf8e3f0a97c51c38b013128`. El paquete no habilita producción.
+- Desde el commit exacto, a 1280 px y después de empaquetar: segundo inicio de sesión con carga lenta, TOTP, flujos de expedientes y restauración con datos ficticios. La misma versión de código también pasó la comprobación local a 390 px.
 - Resultado de esta matriz: **41 V, 8 P, 1 N**. Continúan pendientes la prueba en alojamiento, la aceptación por el despacho y la aprobación del piloto.
 
 ## Qué se verifica a continuación
