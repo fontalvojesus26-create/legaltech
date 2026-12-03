@@ -40,7 +40,7 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 | 30 | Reconstruir cronología con soportes | V | B: secretaría y abogado consultan las actuaciones y su vínculo. S conserva el vínculo y el archivo privado con SHA-256 tras recuperar la base y Storage. |
 | 31 | Proponer término con origen, soporte y responsable | V | B: secretaría propone fecha base y vencimiento sin cálculo automático, enlaza la notificación, verifica el PDF y ve al abogado titular responsable. La revisión del abogado es separada. S conserva los vínculos tras restaurar. |
 | 32 | Cotejar cálculo manual | N | Falta una matriz de fechas previamente validada por jurisdicción. El término ficticio del ensayo no tiene efecto jurídico. |
-| 33 | Reservar validación al abogado | P | T y PGL cubren roles; S prueba la revisión positiva. Falta acreditar el contraste con otra cuenta en el flujo conectado. |
+| 33 | Reservar validación al abogado | V | S: secretaría y auxiliar ven la propuesta, pero no pueden guardar una revisión; el abogado la registra con autor y hora. B: secretaría ve el resultado sin controles de revisión o cierre. |
 | 34 | Rectificar y solicitar nueva revisión | P | T cubre rectificación local; falta verificar en el portal conectado que se invalide la revisión previa. |
 | 35 | Alertar vencimiento y registrar cierre | V | B muestra el aviso de término vencido en la agenda, lo abre desde su fecha y confirma que desaparece al cerrar con constancia. No prueba avisos externos. |
 | 36 | Crear tarea con expediente, responsable y plazo | V | S crea tarea pendiente con auxiliar asignado y plazo ficticio. |

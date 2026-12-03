@@ -11,9 +11,9 @@ const file=Buffer.from('%PDF-1.7\n777 Legaltech documento QA exclusivamente fict
 const path=firm+'/'+cid+'/'+doc+'/qa-restoration.pdf';
 const expected=createHash('sha256').update(file).digest('hex');
 const email='qa-portal@example.invalid',password=randomBytes(24).toString('hex');
-async function call(base,path,method='GET',body,token){
+async function call(base,path,method='GET',body,token,extraHeaders={}){
  const response=await fetch(base+path,{method,headers:{'Content-Type':Buffer.isBuffer(body)?'application/pdf':'application/json',
-  ...(token?{Authorization:'Bearer '+token}:{}),...(Buffer.isBuffer(body)?{'x-upsert':'false'}:{})},
+  ...(token?{Authorization:'Bearer '+token}:{}),...(Buffer.isBuffer(body)?{'x-upsert':'false'}:{}),...extraHeaders},
   ...(body===undefined?{}:{body:Buffer.isBuffer(body)?body:JSON.stringify(body)}),redirect:'error',signal:AbortSignal.timeout(15000)});
  if(!response.ok){
   let code='';try{const m=await response.json();code=String(m.code??m.error_code??'');}catch{}
@@ -153,11 +153,24 @@ async function verifyRoleWorkflow(owner,ownerToken){
     [{notification_id:eventId,accountable_lawyer_id:owner,trigger_on:'2030-02-06',due_on:due}]);
   for(const token of active.slice(2))assert.deepEqual(await call(rest,proposalQuery,'GET',undefined,token),[]);
   console.log('Término propuesto: notificación y fecha base diferenciadas, titular fijado por la base y revisión jurídica aún pendiente.');
-  const before=await call(rest,'/lt6_deadlines?select=reviewed_by,reviewed_at&id=eq.'+deadline,'GET',undefined,ownerToken);
+  const reviewPath='/lt6_deadlines?select=reviewed_by,reviewed_at&id=eq.'+deadline;
+  const reviewStamp=new Date().toISOString();
+  const representation={Prefer:'return=representation'};
+  for(const [staffId,staffToken] of [[aux.id,auxToken],[sec.id,secToken]]){
+   assert.deepEqual(await call(rest,reviewPath,'GET',undefined,staffToken),[{reviewed_by:null,reviewed_at:null}]);
+   assert.deepEqual(await call(rest,reviewPath,'PATCH',{reviewed_by:staffId,reviewed_at:reviewStamp},staffToken,representation),[]);
+  }
+  await assert.rejects(call(rest,'/lt6_deadlines','POST',{...proposal,id:randomUUID(),
+    reviewed_by:aux.id,reviewed_at:reviewStamp},auxToken),/HTTP 403 42501/);
+  const before=await call(rest,reviewPath,'GET',undefined,ownerToken);
   assert.deepEqual(before,[{reviewed_by:null,reviewed_at:null}]);
-  await call(rest,'/lt6_deadlines?id=eq.'+deadline,'PATCH',{reviewed_by:owner,reviewed_at:new Date().toISOString()},ownerToken);
-  const after=await call(rest,'/lt6_deadlines?select=reviewed_by&id=eq.'+deadline,'GET',undefined,auxToken);
-  assert.deepEqual(after,[{reviewed_by:owner}]);
+  const [reviewed]=await call(rest,reviewPath,'PATCH',{reviewed_by:owner,reviewed_at:reviewStamp},ownerToken,representation);
+  assert.equal(reviewed.reviewed_by,owner);
+  assert.ok(Number.isFinite(Date.parse(reviewed.reviewed_at)));
+  for(const staffToken of [auxToken,secToken]){
+   assert.deepEqual(await call(rest,reviewPath,'GET',undefined,staffToken),[reviewed]);
+  }
+  console.log('Validación acreditada: secretaría y auxiliar pueden leer la propuesta, no aprobarla; el abogado deja autor y hora visibles para ambas cuentas.');
   const task=randomUUID(), title='Cotejar notificación de prueba';
   const taskData={task_id:task,firm_id:firm,case_id:cid,assignee_id:aux.id,title,due_on:due};
   await call(rest,'/lt14_task_versions','POST',{...taskData,change_note:'Asignación ficticia',created_by:owner},ownerToken);

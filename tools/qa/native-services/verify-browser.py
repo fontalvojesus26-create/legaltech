@@ -477,6 +477,8 @@ with sync_playwright() as playwright:
         expect(proposal).to_contain_text('Notificación: 2030-02-06')
         expect(proposal).to_contain_text('Responsable: Abogado QA')
         expect(proposal).to_contain_text('Pendiente de revisión')
+        expect(proposal.get_by_role('button', name='Registrar revisión')).to_have_count(0)
+        expect(proposal.get_by_role('button', name='Cerrar término')).to_have_count(0)
         with staff_page.expect_download() as term_support:
             proposal.get_by_role('button', name='Descargar soporte').click()
         assert hashlib.sha256(term_support.value.path().read_bytes()).hexdigest() == fixture['expected']
@@ -487,6 +489,9 @@ with sync_playwright() as playwright:
         expect(reviewed_proposal).to_contain_text('Pendiente de revisión')
         reviewed_proposal.get_by_role('button', name='Registrar revisión').click()
         expect(reviewed_proposal).to_contain_text('Revisado por abogado')
+        staff_page.locator('#workspace-refresh').click()
+        expect(proposal).to_contain_text('Revisado por abogado')
+        expect(proposal.get_by_role('button', name='Cerrar término')).to_have_count(0)
         print('Término conectado: secretaría propone fecha base distinta a la notificación, descarga soporte y abogado revisa por separado.')
         open_view('team-access')
         account_row = directory.filter(has_text=target_email)
