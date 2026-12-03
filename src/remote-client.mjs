@@ -578,12 +578,13 @@ export function createRemoteClient(rawConfig,fetchFn=fetch){
   },
   async listEvents(caseId) {
    if(!uuidPattern.test(caseId))throw Error('Expediente inválido');
-   return api(`/rest/v1/lt7_events?select=id,case_id,event_on,kind,summary,classification,created_at&case_id=eq.${encode(caseId)}&order=event_on.desc&limit=100`);
+   return api(`/rest/v1/lt7_events?select=id,case_id,event_on,kind,summary,classification,created_at,evidence:lt6_documents(id,firm_id,case_id,title,classification,object_path,sha256,size_bytes,mime_type)&case_id=eq.${encode(caseId)}&order=event_on.desc&limit=100`);
   },
-  async addEvent({firmId,caseId,eventOn,kind,summary,classification='trabajo'}) {
+  async addEvent({firmId,caseId,eventOn,kind,summary,classification='trabajo',evidenceId=null}) {
    if(!uuidPattern.test(firmId)||!uuidPattern.test(caseId)||!validDate(eventOn)||!['notificacion','audiencia','providencia','radicacion','prueba','otra'].includes(kind))throw Error('Actuación inválida');
    if(typeof summary!=='string'||summary.trim().length<5||summary.trim().length>500||!['administrativo','trabajo','reservado','secreto_profesional'].includes(classification))throw Error('Resumen o reserva inválida');
-   return api('/rest/v1/lt7_events?select=id,event_on,summary',{method:'POST',headers:{Prefer:'return=representation'},body:{firm_id:firmId,case_id:caseId,event_on:eventOn,kind,summary:summary.trim(),classification,created_by:session.user.id}});
+   if(evidenceId!==null&&!uuidPattern.test(evidenceId))throw Error('Soporte inválido');
+   return api('/rest/v1/lt7_events?select=id,event_on,summary',{method:'POST',headers:{Prefer:'return=representation'},body:{firm_id:firmId,case_id:caseId,event_on:eventOn,kind,summary:summary.trim(),classification,evidence_id:evidenceId,created_by:session.user.id}});
   },
   async listMembers(caseId){
    if(!uuidPattern.test(caseId))throw Error('Expediente inválido');

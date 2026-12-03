@@ -376,6 +376,26 @@ with sync_playwright() as playwright:
 
         begin_staff_login()
         complete_staff_login()
+        if mobile:
+            staff_page.locator('#shell-menu').click()
+        staff_page.locator('.workspace-nav button[data-open=events]:visible').first.click()
+        staff_page.select_option('#event-case', fixture['cid'])
+        staff_page.fill('#event-date', '2030-02-06')
+        staff_page.fill('#event-summary', 'Notificación desde secretaría QA')
+        staff_page.select_option('#event-evidence', fixture['hearing']['citation'])
+        staff_page.get_by_role('button', name='Registrar actuación').click()
+        staff_event = staff_page.locator('#event-list .item').filter(has_text='Notificación desde secretaría QA')
+        expect(staff_event).to_have_count(1)
+        with staff_page.expect_download() as support:
+            staff_event.get_by_role('button', name='Descargar soporte').click()
+        assert hashlib.sha256(support.value.path().read_bytes()).hexdigest() == fixture['expected']
+        open_view('events')
+        page.select_option('#event-case', fixture['cid'])
+        lawyer_event = page.locator('#event-list .item').filter(has_text='Notificación desde secretaría QA')
+        expect(lawyer_event.get_by_role('button', name='Descargar soporte')).to_be_visible()
+        expect(page.locator('#event-list .item').filter(has_text='Notificación de prueba ficticia')).to_have_count(1)
+        print('Cronología conectada: secretaría enlaza y descarga soporte, abogado ve el registro del mismo expediente.')
+        open_view('team-access')
         account_row = directory.filter(has_text=target_email)
         expect(account_row).to_contain_text('Habilitado')
         dialog = page.locator('#team-access-dialog')

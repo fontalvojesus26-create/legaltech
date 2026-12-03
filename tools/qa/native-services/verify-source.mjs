@@ -90,8 +90,24 @@ async function verifyRoleWorkflow(owner,ownerToken){
   const [aux,sec]=profiles;
   const [auxToken,secToken]=active;
   const day='2030-02-05', due='2030-02-12', deadline=randomUUID();
-  await call(rest,'/lt7_events','POST',{firm_id:firm,case_id:cid,event_on:day,kind:'notificacion',summary:'Notificación de prueba ficticia',
-    classification:'administrativo',created_by:sec.id},secToken);
+  const eventId=randomUUID();
+  const event={id:eventId,firm_id:firm,case_id:cid,event_on:day,kind:'notificacion',summary:'Notificación de prueba ficticia',
+    classification:'administrativo',created_by:sec.id,evidence_id:citation};
+  await call(rest,'/lt7_events','POST',event,secToken);
+  const eventQuery='/lt7_events?select=id,evidence:lt6_documents(id,object_path,sha256)&id=eq.'+eventId;
+  const [linked]=await call(rest,eventQuery,'GET',undefined,auxToken);
+  assert.equal(linked.evidence.id,citation);
+  assert.equal(linked.evidence.sha256,expected);
+  assert.deepEqual(await call(store,'/object/authenticated/777-legaltech-v06/'+linked.evidence.object_path,'GET',undefined,secToken),file);
+  for(const token of active.slice(2))assert.deepEqual(await call(rest,eventQuery,'GET',undefined,token),[]);
+  await assert.rejects(call(rest,'/lt7_events','POST',{...event,id:randomUUID(),evidence_id:doc},secToken),/HTTP 400 23514/);
+  await assert.rejects(call(rest,'/lt7_events','POST',{...event,id:randomUUID(),case_id:otherCase,evidence_id:citation},secToken),/HTTP 400 23514/);
+  await assert.rejects(call(rest,'/lt7_events','POST',{...event,id:randomUUID(),created_by:owner,evidence_id:doc},ownerToken),/HTTP 400 23514/);
+  const pendingId=randomUUID();
+  await call(rest,'/lt6_documents','POST',{id:pendingId,firm_id:firm,case_id:cid,title:'Carga ficticia pendiente',classification:'administrativo',
+   object_path:[firm,cid,pendingId,'qa-pendiente.pdf'].join('/'),mime_type:'application/pdf',size_bytes:file.length,sha256:expected,created_by:owner},ownerToken);
+  await assert.rejects(call(rest,'/lt7_events','POST',{...event,id:randomUUID(),evidence_id:pendingId},secToken),/HTTP 400 23514/);
+  console.log('Notificación administrativa: mismo expediente y clasificación, descarga privada verificada, sin visibilidad para cuentas no asignadas.');
   await call(rest,'/lt6_deadlines','POST',{id:deadline,firm_id:firm,case_id:cid,title:'Término ficticio',trigger_on:day,due_on:due,
     rule_reference:'Solo para ensayo',created_by:aux.id},auxToken);
   const before=await call(rest,'/lt6_deadlines?select=reviewed_by,reviewed_at&id=eq.'+deadline,'GET',undefined,ownerToken);
@@ -192,7 +208,7 @@ async function verifyRoleWorkflow(owner,ownerToken){
   assert.deepEqual(await call(rest,'/lt6_cases?select=id','GET',undefined,secToken),[{id:cid}]);
   assert.deepEqual(await versions(auxToken),[]);
   console.log('Cinco cuentas con TOTP y dos firmas: visibilidad por rol y clasificación, descarga autorizada, notificación, término revisado y cerrado, tarea completada y retiro efectivo de asignación sin afectar a secretaría.');
-  return {hearing:hearingEvidence,staff:{email:sec.email,password:sec.password,totpSecret:sec.totpSecret}};
+  return {hearing:hearingEvidence,eventId,staff:{email:sec.email,password:sec.password,totpSecret:sec.totpSecret}};
  }finally{
   await Promise.all(active.map(token=>logout(token)));
  }
@@ -226,7 +242,7 @@ try{
  const bytes=await call(store,'/object/authenticated/777-legaltech-v06/'+path,'GET',undefined,verified.access_token);
  assert.deepEqual(bytes,file);
  assert.equal(createHash('sha256').update(bytes).digest('hex'),expected);
- const {hearing,staff}=await verifyRoleWorkflow(account.id,verified.access_token);
+ const {hearing,eventId,staff}=await verifyRoleWorkflow(account.id,verified.access_token);
  const from=new Date(Date.now()-86400000).toISOString(), until=new Date(Date.now()+86400000).toISOString();
  await assert.rejects(call(rest,'/rpc/lt21_access_report','POST',{p_from:from,p_until:until},verified.access_token),/HTTP 403 42501/);
  await assert.rejects(call(rest,'/rpc/lt36_team_access','POST',{p_action:'history'},verified.access_token),/HTTP 403 42501/);
@@ -267,6 +283,6 @@ try{
  assert.deepEqual(await call(rest,'/lt6_cases?select=id','GET',undefined,fresh.access_token),[]);
  console.log('Caducidad local: una portada vencida no permite entrar con MFA; una sesión interna vencida no consulta expedientes aunque su token no haya vencido.');
 
- if(process.env.QA_FIXTURE)await writeFile(process.env.QA_FIXTURE,JSON.stringify({email,password,totpSecret:factor.totp.secret,doc,cid,path,expected,account:account.id,hearing,staff}),{mode:0o600,flag:'wx'});
+ if(process.env.QA_FIXTURE)await writeFile(process.env.QA_FIXTURE,JSON.stringify({email,password,totpSecret:factor.totp.secret,doc,cid,path,expected,account:account.id,hearing,eventId,staff}),{mode:0o600,flag:'wx'});
  console.log('Flujo real de servicios locales: dos accesos, TOTP, expediente visible tras registrar entrada, PDF privado enviado y descargado con SHA-256 íntegra.');
 }catch(e){console.error('Flujo de servicios locales no completado:',String(e.message??e).split('\n')[0]);process.exitCode=1;}

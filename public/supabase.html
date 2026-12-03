@@ -273,6 +273,8 @@
 <label for="event-kind">Tipo</label><select id="event-kind"><option value="notificacion">Notificación</option><option value="audiencia">Audiencia</option><option value="providencia">Providencia</option><option value="radicacion">Radicación</option><option value="prueba">Prueba</option><option value="otra">Otra</option></select>
 <label for="event-summary">Resumen objetivo</label><textarea id="event-summary" maxlength="500" minlength="5" required=""></textarea>
 <label for="event-class">Clasificación</label><select id="event-class"><option value="administrativo">Administrativo</option><option value="trabajo">Trabajo jurídico</option><option value="reservado">Reservado</option><option value="secreto_profesional">Secreto profesional</option></select>
+<label for="event-evidence">Soporte existente (opcional)</label><select id="event-evidence" aria-describedby="event-evidence-help"><option value="">Sin soporte enlazado</option></select>
+<p id="event-evidence-help" class="muted small">Solo aparecen documentos visibles del mismo expediente y clasificación. Registrar una notificación no valida ni calcula un término.</p>
 <button type="submit">Registrar actuación</button></form><div class="list" id="event-list"></div></section>
 <section class="card" data-view="team" hidden="" id="membership-section"><h2>Equipo asignado al expediente</h2><p class="muted small">Solo el abogado titular puede asignar o retirar personas; las operaciones son autorizadas por RLS.</p>
 <form id="member-form"><label for="member-case">Expediente</label><select id="member-case" required=""></select><label for="member-user">Profesional</label><select id="member-user" required=""></select>

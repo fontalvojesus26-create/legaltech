@@ -51,6 +51,12 @@ try{
  const hearings=await req(rest,'/lt46_hearing_versions?hearing_id=eq.'+f.hearing.id+'&order=revision.asc','GET',undefined,verified.access_token);
  assert.deepEqual(hearings.map(x=>[x.id,x.created_by,x.starts_at,x.status]),f.hearing.history);
  assert.ok(hearings.every(x=>x.citation_id===f.hearing.citation));
+ const [event]=await req(rest,'/lt7_events?select=id,evidence:lt6_documents(id,object_path,sha256)&id=eq.'+f.eventId,'GET',undefined,verified.access_token);
+ assert.equal(event.evidence.id,f.hearing.citation);
+ assert.equal(event.evidence.sha256,f.expected);
+ const evidenceBytes=await req(storage,'/object/authenticated/777-legaltech-v06/'+event.evidence.object_path,'GET',undefined,verified.access_token);
+ assert.equal(createHash('sha256').update(evidenceBytes).digest('hex'),f.expected);
+ console.log('Restauración real local: cronología conserva el enlace privado al soporte y su SHA-256.');
  const rows=await req(rest,'/lt6_documents?select=id,sha256,object_path&id=eq.'+f.doc,'GET',undefined,verified.access_token);
  assert.deepEqual(rows,[{id:f.doc,sha256:f.expected,object_path:f.path}]);
  const bytes=await req(storage,'/object/authenticated/777-legaltech-v06/'+f.path,'GET',undefined,verified.access_token);

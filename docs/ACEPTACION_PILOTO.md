@@ -33,11 +33,11 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 | 23 | Clasificar documentos | V | S guarda cuatro clasificaciones en expedientes ficticios. |
 | 24 | Ver y descargar según rol | V | S compara documentos visibles y descarga archivos permitidos para cada perfil asignado. |
 | 25 | Corregir clasificación y conservar historia | P | T prueba la operación de clasificación; falta verificar la historia real después de corregir en el portal. |
-| 26 | Registrar notificación y soporte | P | S registra la notificación; falta comprobar el vínculo a su documento de soporte en la vista. |
+| 26 | Registrar notificación y soporte | V | B: secretaría registra la notificación con un PDF del mismo expediente y clasificación, y descarga el soporte con SHA-256 coincidente. S rechaza documentos fuera del alcance o con la carga pendiente. |
 | 27 | Registrar audiencia y citación | V | B registra audiencia con hora, responsable y citación administrativa y comprueba la integridad de la descarga. |
 | 28 | Mostrar hora de Colombia | P | B presenta ambas fechas en hora de Bogotá, incluso al cambiar de mes. Falta repetir en los equipos de aceptación. |
 | 29 | Reprogramar audiencia | V | B verifica nueva fecha, cancelación y reapertura del historial. S conserva versiones al restaurar; ver [criterio específico](ACEPTACION_AUDIENCIAS.md). |
-| 30 | Reconstruir cronología con soportes | P | S conserva notificaciones y PGL el relato de actuaciones; falta recorrer los soportes desde la interfaz. |
+| 30 | Reconstruir cronología con soportes | V | B: secretaría y abogado consultan las actuaciones y su vínculo. S conserva el vínculo y el archivo privado con SHA-256 tras recuperar la base y Storage. |
 | 31 | Proponer término con origen, soporte y responsable | P | S permite propuesta con fecha de origen; falta el vínculo visible al soporte y al responsable. |
 | 32 | Cotejar cálculo manual | N | Falta una matriz de fechas previamente validada por jurisdicción. El término ficticio del ensayo no tiene efecto jurídico. |
 | 33 | Reservar validación al abogado | P | T y PGL cubren roles; S prueba la revisión positiva. Falta acreditar el contraste con otra cuenta en el flujo conectado. |

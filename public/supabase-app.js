@@ -107,10 +107,35 @@ async function renderDocuments(){
  }
 }
 async function safe(work){try{await work();}catch(e){notice(e.message,true);}}
+let evidenceRequest=0, eventRequest=0;
+async function renderEventOptions(){
+ const request=++evidenceRequest, id=formValue('event-case'), classification=formValue('event-class'), select=$('event-evidence');
+ select.replaceChildren(option('','Sin soporte enlazado'));select.disabled=true;
+ if(!id)return;
+ const docs=await state.client.listDocuments(id);
+ if(request!==evidenceRequest)return;
+ for(const d of docs)if(d.classification===classification)select.append(option(d.id,d.title));
+ select.disabled=false;
+}
 async function renderEvents(){
- const id=formValue('event-case');$('event-list').replaceChildren();if(!id)return;
- const events=await state.client.listEvents(id);
- for(const e of events){const item=el('div',`${e.event_on} · ${e.kind} · ${e.summary}`,'item');item.append(el('div',`${e.classification} · ${e.id}`,'small muted'));$('event-list').append(item);}
+ const request=++eventRequest, id=formValue('event-case');$('event-list').replaceChildren();
+ const options=renderEventOptions();
+ if(!id){await options;return;}
+ const [events]=await Promise.all([state.client.listEvents(id),options]);
+ if(request!==eventRequest)return;
+ for(const e of events){
+  const item=el('div',`${e.event_on} · ${e.kind} · ${e.summary}`,'item');item.append(el('div',`${e.classification} · ${e.id}`,'small muted'));
+  if(e.evidence){
+   const d=e.evidence, b=el('button','Descargar soporte');b.className='secondary';
+   b.addEventListener('click',()=>safe(async()=>{
+    const result=await state.client.downloadDocument(d);const url=URL.createObjectURL(result.blob);
+    const anchor=document.createElement('a');anchor.href=url;anchor.download=d.object_path.split('/').pop();anchor.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);notice('Integridad SHA-256 verificada antes de descargar.');
+   }));
+   item.append(el('div',d.title,'small'),b);
+  }
+  $('event-list').append(item);
+ }
  if(!events.length)$('event-list').append(el('p','Sin actuaciones visibles','muted'));
 }
 async function renderMembers(){
@@ -161,8 +186,8 @@ $('client-form').addEventListener('submit',e=>{e.preventDefault();safe(async()=>
 $('case-form').addEventListener('submit',e=>{e.preventDefault();safe(async()=>{await state.client.addCase({firmId:state.staff.firm_id,clientId:formValue('case-client'),title:formValue('case-title'),specialty:formValue('case-specialty')});$('case-title').value='';await refresh();notice('Expediente creado con acceso restringido.');});});
 $('deadline-form').addEventListener('submit',e=>{e.preventDefault();safe(async()=>{await state.client.addDeadline({firmId:state.staff.firm_id,caseId:formValue('deadline-case'),title:formValue('deadline-title'),dueOn:formValue('deadline-due'),ruleReference:formValue('deadline-rule')});await Promise.all([renderDeadlines(),renderGlobalDeadlineBoard()]);notice('Término registrado SIN validación jurídica.');});});
 $('deadline-case').addEventListener('change',()=>safe(renderDeadlines));$('document-case').addEventListener('change',()=>safe(renderDocuments));
-$('event-case').addEventListener('change',()=>safe(renderEvents));$('member-case').addEventListener('change',()=>safe(renderMembers));
-$('event-form').addEventListener('submit',e=>{e.preventDefault();safe(async()=>{await state.client.addEvent({firmId:state.staff.firm_id,caseId:formValue('event-case'),eventOn:formValue('event-date'),kind:formValue('event-kind'),summary:formValue('event-summary'),classification:formValue('event-class')});$('event-summary').value='';await renderEvents();notice('Actuación registrada, sujeta a revisión jurídica.');});});
+$('event-case').addEventListener('change',()=>safe(renderEvents));$('event-class').addEventListener('change',()=>safe(renderEventOptions));$('member-case').addEventListener('change',()=>safe(renderMembers));
+$('event-form').addEventListener('submit',e=>{e.preventDefault();safe(async()=>{await state.client.addEvent({firmId:state.staff.firm_id,caseId:formValue('event-case'),eventOn:formValue('event-date'),kind:formValue('event-kind'),summary:formValue('event-summary'),classification:formValue('event-class'),evidenceId:formValue('event-evidence')||null});$('event-summary').value='';await renderEvents();notice('Actuación registrada, sujeta a revisión jurídica.');});});
 $('member-form').addEventListener('submit',e=>{e.preventDefault();safe(async()=>{await state.client.addMember({firmId:state.staff.firm_id,caseId:formValue('member-case'),userId:formValue('member-user'),reservedAccess:$('member-reserved').checked});await renderMembers();notice('Asignación registrada y sometida a RLS.');});});
 $('document-form').addEventListener('submit',e=>{e.preventDefault();safe(async()=>{await state.client.uploadDocument({firmId:state.staff.firm_id,caseId:formValue('document-case'),title:formValue('document-title'),classification:formValue('document-class'),file:$('document-file').files[0]});await renderDocuments();notice('Documento cargado al bucket privado.');});});
 config().then(async c=>{const r=await fetch(c.url+'/auth/v1/settings',{headers:{apikey:c.publishableKey}});if(!r.ok)throw Error('No se pudo comprobar Supabase. Intente de nuevo.');notice('Tu acceso está disponible. Ingresa para continuar.');}).catch(e=>notice(e.message,true));
