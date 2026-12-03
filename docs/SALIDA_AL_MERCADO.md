@@ -1,0 +1,27 @@
+# 777 Legaltech: control de salida al mercado
+
+Ámbito inicial propuesto: producto para firmas colombianas. El piloto no autoriza tratar expedientes reales ni publicar el producto. La unidad de aprobación es la versión exacta, el entorno identificado y pruebas que se puedan repetir.
+
+| Puerta | Evidencia mínima | Estado inicial |
+|---|---|---|
+| 1. Piloto | Compilación limpia; acceso de dos capas; usuarios ficticios de abogado, auxiliar y secretaría; expediente completo con documentos, agenda, términos y continuidad; acta con defectos y responsable. | Pruebas locales ejecutadas. Aceptación en Supabase aislado pendiente. |
+| 2. Producción | Entorno separado, permisos comprobados por firma, expediente y clasificación, almacenamiento privado, recuperación de respaldo ensayada, bitácora y respuesta a incidentes. | Pendiente. |
+| 3. Operación limitada | Equipo entrenado, responsable de soporte, alta y retiro de usuarios, control de cambios, aprobación interna y registro de incidencias y recuperación. | Pendiente. |
+| 4. Lanzamiento comercial | Producto y condiciones comerciales definidos; contrato y tratamiento de datos revisados; incorporación y salida de una firma probadas; soporte, versiones y reversión documentados; aprobación expresa de lanzamiento. | Pendiente. |
+
+## Habilitar el entorno de pruebas
+
+1. Identificar la organización, región, costo, propietario y referencia del nuevo proyecto; contrastar explícitamente que no es producción.
+2. Validar la versión mayor de PostgreSQL y los servicios requeridos por el historial SQL. Revisar primero las migraciones históricas con dependencias de cuentas, datos y estado del piloto. No copiar expedientes ni restaurar una base real en el entorno de aceptación. Preparar un esquema limpio y datos ficticios con una trazabilidad separada de las migraciones de producción.
+3. Configurar una clave publicable, nunca de servicio; aprovisionar manualmente usuarios ficticios con los roles previstos, dos firmas ficticias y al menos dos expedientes. Incluir archivos ficticios marcados con una combinación de permisos esperada.
+4. Configurar el factor de prueba, el registro de ambos accesos y la política del almacenamiento. Verificar en sesión propia de cada rol los flujos normales: únicamente el contenido permitido debe aparecer. La ausencia de un enlace en la interfaz no acredita por sí sola el control del servidor.
+5. Compilar el portal fijando la referencia de pruebas (ver README), cargar la portada interna exclusivamente en el entorno autorizado y conservar evidencia y reglas de reversión. Registrar commit, entorno, fecha, ejecutor y resultado sin capturar contraseñas, claves, documentos ni códigos MFA.
+
+## Reglas de no lanzamiento
+
+- Cualquier acceso no autorizado, mezcla de firmas, pérdida de evidencia o respaldo no restaurable bloquea la salida.
+- Una simulación no reemplaza una prueba real del entorno aislado. Una prueba del entorno aislado no reemplaza la verificación del despliegue que se pretende habilitar.
+- Un cálculo de términos sin validación humana no se comunica como vencimiento confirmado. Antes de comercializar, probar ejemplos de jurisdicciones atendidas acordados por el equipo jurídico.
+- No migrar expedientes reales ni habilitar altas externas sin acuerdo sobre responsables, alcance, atención de incidentes y reversión.
+- Antes de vender a otra firma, documentar quién decide las finalidades del tratamiento y quién actúa por cuenta de otro; validar contrato, subencargados, región, solicitudes de titulares, exportación y eliminación, conservación, respaldo, secreto profesional y deberes de información. No declarar cumplimiento jurídico a partir de resultados técnicos. Referencias de revisión: [Ley 1581 de 2012, arts. 17 y 18](https://www.forpo.gov.co/es/normatividad/leyes/leyes-2012/196-ley-1581-del-17-de-octubre-de-2012/file) y [cartilla del Ministerio de Justicia sobre deberes del abogado, art. 28 de la Ley 1123](https://www.suin-juriscol.gov.co/archivo/CartillaAbogacia.pdf#page=41).
+- La decisión final requiere evidencia adjunta, responsable de aceptación y registro explícito de pendientes. La mejora de módulos accesorios no sustituye estos controles.
