@@ -12,6 +12,8 @@ if os.environ.get('LEGALTECH_SINGLE_PROCESS_BROWSER') == '1':
 target='https://abcdefghijklmnopqrst.supabase.co'
 uid='11111111-1111-4111-8111-111111111111'
 eid='22222222-2222-4222-8222-222222222222'
+firm='33333333-3333-4333-8333-333333333333'
+profile={'user_id':uid,'firm_id':firm,'role':'abogado','active':True,'display_name':'Abogado ficticio'}
 expires=(datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(minutes=15)).isoformat()
 html=re.search(r'<body[^>]*>([\s\S]*)</body>',Path('public/supabase.html').read_text(),re.I).group(1)
 html=re.sub(r'<script\b[^>]*>[\s\S]*?</script>','',html,flags=re.I)
@@ -38,9 +40,19 @@ with sync_playwright() as pw:
             elif p=='/auth/v1/user': body={'id':uid,'email':'abogado@example.invalid','factors':[{'id':'mock-factor','factor_type':'totp','status':'verified'}]}
             elif p=='/auth/v1/factors/mock-factor/challenge': body={'id':'mock-challenge'}
             elif p=='/auth/v1/factors/mock-factor/verify':
-                return route.fulfill(status=400,json={'message':'Código ficticio rechazado'},headers=headers)
+                if route.request.post_data_json['code'] != '222222':
+                    return route.fulfill(status=400,json={'message':'Código ficticio rechazado'},headers=headers)
+                body={'access_token':jwt('aal2')}
+            elif p=='/rest/v1/rpc/lt21_enter_workspace': body={'event_id':eid,'user_id':uid,'firm_id':firm}
+            elif p=='/rest/v1/lt6_staff': body=[profile]
+            elif p=='/rest/v1/rpc/lt17_access_profile': body={'is_admin':False,'marketing':False}
+            elif p=='/rest/v1/rpc/lt34_times': body=None
+            elif p=='/rest/v1/rpc/lt28_alerts':
+                body={**dict.fromkeys(['total','unread','critical','snoozed','attention'],0),
+                      'today':'2030-02-05','refreshed_at':'2030-02-05T12:00:00Z','mine':False}
+            elif p.startswith('/rest/'): body=[]
             else: body={}
-            return route.fulfill(status=200,json=body,headers=headers)
+            return route.fulfill(status=200,body=json.dumps(body),content_type='application/json',headers=headers)
         page.route('**/*',mock)
         page.goto(origin+'/')
         expect(page.locator('#gate-form')).to_be_visible()
@@ -62,7 +74,15 @@ with sync_playwright() as pw:
         page.locator('#mfa-form button[type=submit]').click()
         expect(page.get_by_text('Código ficticio rechazado',exact=True)).to_be_visible()
         assert not [c for c in calls if c.startswith('/rest/') and c!='/rest/v1/rpc/lt21_open_portal'],calls
+        page.fill('#mfa-code','222222')
+        page.locator('#mfa-form button[type=submit]').click()
+        expect(page.locator('#workspace')).to_be_visible()
+        expect(page.locator('#notice')).to_contain_text('Acceso verificado')
+        assert calls.index('/rest/v1/rpc/lt21_enter_workspace') < calls.index('/rest/v1/lt6_cases'),calls
+        page.locator('#logout').click()
+        expect(page.locator('#gate-form')).to_be_visible()
+        expect(page.locator('#workspace')).to_have_count(0)
         assert not errs and not outside,(errs,outside)
-        print(f"Chromium {viewport['width']}px: puerta, segunda capa y MFA rechazado; sin expedientes ni red externa")
+        print(f"Chromium {viewport['width']}px: MFA ficticio rechazado y aceptado según el caso, acceso y cierre sin red externa.")
         page.close()
         browser.close()

@@ -39,7 +39,7 @@ El ensayo ejecuta los 45 pasos adaptados sobre PostgreSQL local con tablas y ses
 
 ## Repetir la prueba local del navegador
 
-Instala Playwright para Python y su Chromium de pruebas. Compila con la referencia ficticia `abcdefghijklmnopqrst`, URL `https://abcdefghijklmnopqrst.supabase.co`, clave `sb_publishable_synthetic`, doble acceso habilitado y `productionReady: true`. Ejecuta `PORT=0 node src/portal-server.mjs` y pasa la URL local impresa a `PILOT_ORIGIN=http://127.0.0.1:<puerto> python3 scripts/smoke-portal-browser.py`. La prueba intercepta todas las llamadas remotas; no usa una cuenta, expediente ni autenticador real. Verifica portal, segunda capa, botón de bloqueo visible y rechazo del código ficticio en escritorio y móvil.
+Instala Playwright para Python y su Chromium de pruebas. Compila con la referencia ficticia `abcdefghijklmnopqrst`, URL `https://abcdefghijklmnopqrst.supabase.co`, clave `sb_publishable_synthetic`, doble acceso habilitado y `productionReady: true`. Ejecuta `PORT=0 node src/portal-server.mjs` y pasa la URL local impresa a `PILOT_ORIGIN=http://127.0.0.1:<puerto> python3 scripts/smoke-portal-browser.py`. La prueba intercepta todas las llamadas remotas; no usa una cuenta, expediente ni autenticador real. Verifica portal, segunda capa, botón de bloqueo visible, rechazo y aceptación de códigos ficticios, apertura de la mesa y cierre de sesión en escritorio y móvil.
 
 ## Reglas de no lanzamiento
 

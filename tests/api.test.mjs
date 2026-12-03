@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import {createHash} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync} from 'node:fs';
@@ -50,11 +51,16 @@ test('API: sesiones, aislamiento por caso, documentos y validación por abogado'
   const uploaded=await request(url,lawyer,`/api/cases/${c1}/documents`,'POST',{
    title:'Reservado de prueba',classification:'reservado',filename:'ejemplo.pdf',base64:pdf});
   assert.equal(uploaded.status,201);const docId=uploaded.data.id;
+  const original=Buffer.from(pdf,'base64');
+  assert.equal(uploaded.data.sha256,createHash('sha256').update(original).digest('hex'));
+  assert.equal(uploaded.data.size_bytes,original.length);
   const visibleSec=await request(url,secretary,`/api/cases/${c1}/documents`);
   assert.equal(visibleSec.status,200);assert.equal(visibleSec.data.items.length,0);
   assert.equal((await request(url,secretary,`/api/cases/${c1}/documents/${docId}/download`)).status,403);
   assert.equal((await request(url,assistant,`/api/cases/${c1}/documents/${docId}/download`)).status,403);
-  assert.equal((await request(url,lawyer,`/api/cases/${c1}/documents/${docId}/download`)).status,200);
+  const download_lawyer=await request(url,lawyer,`/api/cases/${c1}/documents/${docId}/download`);
+  assert.equal(download_lawyer.status,200);
+  assert.deepEqual(Buffer.from(download_lawyer.data),original);
   const deniedUpload=await request(url,assistant,`/api/cases/${c1}/documents`,'POST',{
     title:'Intento prohibido',classification:'reservado',filename:'f.pdf',base64:pdf});
   assert.equal(deniedUpload.status,403);
@@ -62,7 +68,9 @@ test('API: sesiones, aislamiento por caso, documentos y validación por abogado'
   const assistantId=directory.data.items.find(u=>u.role==='auxiliar').id;
   const delegated=await request(url,lawyer,`/api/cases/${c1}/members`,'POST',{user_id:assistantId,reserved_access:true});
   assert.equal(delegated.status,200);
-  assert.equal((await request(url,assistant,`/api/cases/${c1}/documents/${docId}/download`)).status,200);
+  const download_assistant=await request(url,assistant,`/api/cases/${c1}/documents/${docId}/download`);
+  assert.equal(download_assistant.status,200);
+  assert.deepEqual(Buffer.from(download_assistant.data),original);
   assert.equal((await request(url,secretary,`/api/cases/${c1}/documents/${docId}/download`)).status,403);
   const created=await request(url,secretary,`/api/cases/${c1}/deadlines`,'POST',{
     title:'Fecha de prueba',due_date:'2026-11-09',source_note:'Propuesta sin verificación jurídica'});
