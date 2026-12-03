@@ -18,7 +18,7 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 | 8 | Completar doble factor con la misma cuenta | V | S y B verifican TOTP real y el registro de ambas sesiones. |
 | 9 | Ocultar expedientes antes de completar el acceso | V | S comprueba el listado vacío antes del registro de entrada, incluso con sesión AAL2. |
 | 10 | Cierre, recarga y expiración | V | B confirma el regreso a portada al cerrar o recargar. S adelanta dos registros ficticios y comprueba que ni la portada caducada ni la sesión interna vencida permiten consultar el expediente. |
-| 11 | Consultas y cambios del abogado titular | P | S prueba lectura, revisión, cierre y asignaciones. Falta revisar todas las ediciones de ficha en la interfaz. |
+| 11 | Consultas y cambios del abogado titular | V | B: consulta y corrige el asunto de un expediente activo no importado, con motivo e historial. S impide edición directa, cambios con versiones obsoletas y acceso al historial sin titularidad. La ficha importada y los campos de identidad conservan sus controles separados. |
 | 12 | Ocultar expediente al abogado no asignado | V | S verifica listados vacíos de expediente y documentos. |
 | 13 | Acceso del auxiliar | V | S comprueba documentos administrativos y de trabajo y ejecución de la tarea asignada. |
 | 14 | Acceso de secretaría | V | S comprueba lectura administrativa y registro de notificación. |
@@ -64,7 +64,7 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 - Commit de código: [`5e1283364b6d2bea5191898bba8796d48c3f9992`](https://github.com/fontalvojesus26-create/legaltech/commit/5e1283364b6d2bea5191898bba8796d48c3f9992). Se documenta aquí después de la prueba; la huella corresponde a ese commit, no a esta acta.
 - SHA-256 del paquete desconectado, generado dos veces: `c8a33bcfe1143e89f315a7ac5000b61b90aa8b95d300fa3cecff6b1d7fbb5fca`. El paquete no habilita producción.
 - Desde el commit exacto, a 390 px: segundo inicio de sesión con carga lenta, TOTP, flujos de expedientes y restauración con datos ficticios. La misma versión de código también pasó la comprobación local a 1280 px.
-- Resultado de esta matriz: **40 V, 9 P, 1 N**. Continúan pendientes la prueba en alojamiento, la aceptación por el despacho y la aprobación del piloto.
+- Resultado de esta matriz: **41 V, 8 P, 1 N**. Continúan pendientes la prueba en alojamiento, la aceptación por el despacho y la aprobación del piloto.
 
 ## Qué se verifica a continuación
 

@@ -9,6 +9,7 @@
 | Consultar asunto | Sí | Sí | Sí: metadatos |
 | Registrar cliente ficticio | Sí | Sí | Sí |
 | Crear expediente | Sí | No | No |
+| Corregir asunto y consultar su historial | Solo abogado titular, con dos capas; solo corrige expedientes activos no importados | No | No |
 | Asignar integrantes | Solo abogado titular | No | No |
 | Ver documento administrativo | Sí | Sí | Sí |
 | Ver documento de trabajo | Sí | Sí | No |
@@ -20,6 +21,8 @@
 | Aprobar y radicar memorial | Futuro: abogado aprobador | Nunca | Nunca |
 
 Las asignaciones de abogado a expediente permiten ver la categoría `secreto_profesional`: esta regla requiere revisión adicional cuando haya conflictos de interés, asuntos personales o información especialmente restringida. Es preferible restringir por equipos y crear compartimentos especiales antes de un piloto real.
+
+El cambio de asunto conserva cada versión y su motivo. No modifica el radicado, la vinculación del cliente, la especialidad ni el responsable. Para un expediente importado, el origen y las correcciones de calidad siguen su procedimiento administrativo independiente.
 
 ## Controles necesarios para pasar a producción
 

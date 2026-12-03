@@ -57,13 +57,51 @@ function el(tag,text,cls=''){const e=document.createElement(tag);e.textContent=S
 function option(id,text){const o=document.createElement('option');o.value=id;o.textContent=text;return o;}
 function formValue(id){return $(id).value.trim();}
 async function config(){const r=await fetch('/api/lt6-public-config',{cache:'no-store'});if(!r.ok)throw Error('El portal está bloqueado: falta autorización/configuración verificada del proyecto.');return r.json();}
+function caseTitlePanel(caseId){
+ const panel=el('details','','detail'),content=el('div','','list');
+ panel.append(el('summary','Gestionar asunto'),content);
+ let load=0;
+ panel.addEventListener('toggle',()=>{const epoch=++load;if(!panel.open)return;
+  const client=state.client;content.replaceChildren(el('p','Cargando asunto…','small muted'));
+  safe(async()=>{
+   try{
+    const data=await client.caseTitle({action:'history',caseId});
+    if(epoch!==load||!panel.isConnected||state.client!==client)return;
+    content.replaceChildren(el('p','Asunto vigente: '+data.title,'small'));
+    if(!data.editable)content.append(el('p',data.imported?'Este expediente es importado. Revisa su fuente en el módulo de calidad.':'El asunto se puede corregir solo en expedientes activos.','small muted'));
+    else{
+     const form=el('form','','detail'),title=el('input'),reason=el('textarea'),submit=el('button','Guardar asunto');
+     title.required=true;title.minLength=2;title.maxLength=250;title.value=data.title;
+     reason.required=true;reason.minLength=10;reason.maxLength=500;submit.type='submit';
+     const titleLabel=el('label','Nuevo asunto'),reasonLabel=el('label','Motivo del cambio');
+     titleLabel.append(title);reasonLabel.append(reason);
+     form.append(titleLabel,reasonLabel,el('p','Se conserva el asunto anterior. El cambio no altera el radicado, el cliente ni la especialidad.','small muted'),submit);
+     let attempt=null;
+     form.addEventListener('submit',event=>{event.preventDefault();if(submit.disabled)return;submit.disabled=true;
+      safe(async()=>{try{
+       const args={action:'save',caseId,revision:data.revision,expectedTitle:data.title,title:title.value.trim(),reason:reason.value.trim()};
+       const signature=JSON.stringify(args);
+       if(attempt?.signature!==signature)attempt={signature,id:crypto.randomUUID()};
+       await client.caseTitle({...args,request:attempt.id});if(state.client!==client)return;
+       await refresh();notice('Asunto corregido con constancia e historial.');
+      }finally{submit.disabled=false;}});
+     });
+     content.append(form);
+    }
+    if(data.revision>data.entries.length)content.append(el('p','Se muestran las 50 correcciones más recientes.','small muted'));
+    for(const h of data.entries)content.append(el('p',`Versión ${h.revision} · ${h.previous_title} → ${h.new_title}. Motivo: ${h.reason}`,'small'));
+   }catch(e){if(epoch===load&&panel.isConnected)content.replaceChildren(el('p',e.message,'small error'));}
+  });
+ });
+ return panel;
+}
 async function refresh(){
  const [clients,cases]=await Promise.all([state.client.listClients(),state.client.listCases()]);
  state.clients=clients;state.cases=cases;library.refreshCases();
  shell.recent();
  $('count-clients').textContent=clients.length;$('count-cases').textContent=cases.length;
  $('case-list').replaceChildren();
- for(const c of cases){const item=el('div',`${c.title} · ${c.specialty} · ${c.status}`,'item');item.append(el('div',c.id,'small muted'));$('case-list').append(item);}
+ for(const c of cases){const item=el('div',`${c.title} · ${c.specialty} · ${c.status}`,'item');item.append(el('div',c.id,'small muted'));if(state.staff.role==='abogado'&&c.owner_id===state.staff.user_id)item.append(caseTitlePanel(c.id));$('case-list').append(item);}
  if(!cases.length)$('case-list').append(el('p','No hay expedientes asignados.','muted'));
  for(const id of ['case-client','deadline-case','document-case','event-case','member-case'])$(id).replaceChildren();
  clients.forEach(c=>$('case-client').append(option(c.id,c.display_name)));

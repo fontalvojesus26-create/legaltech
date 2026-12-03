@@ -193,9 +193,29 @@ with sync_playwright() as playwright:
         assert reloaded.value.status == 200
         assert {case['id'] for case in reloaded.value.json()} == {fixture['cid'], fixture['secondImportedCase'], fixture['incompleteCase'], case_row['id']}
         expect(case_list).to_contain_text(case_row['id'])
+        original_case_name = case_name
+        history_motive = 'Corrección del asunto con la constancia ficticia'
+        case_name = 'Expediente con asunto corregido en portal QA'
+        case_card = case_list.locator(':scope > .item').filter(has_text=case_row['id'])
+        case_card.get_by_text('Gestionar asunto', exact=True).click()
+        case_card.get_by_label('Nuevo asunto').fill(case_name)
+        case_card.get_by_label('Motivo del cambio').fill(history_motive)
+        case_card.get_by_role('button', name='Guardar asunto').click()
+        expect(case_card).to_contain_text(f'{case_name} · administrativo')
+        page.locator('#workspace-refresh').click()
+        expect(page.locator('#notice')).to_have_text('Datos actualizados desde Supabase.')
+        case_card.get_by_text('Gestionar asunto', exact=True).click()
+        expect(case_card).to_contain_text(original_case_name + ' → ' + case_name)
+        expect(case_card).to_contain_text(history_motive)
+        imported_case = case_list.locator(':scope > .item').filter(has_text=fixture['secondImportedCase'])
+        imported_case.get_by_text('Gestionar asunto', exact=True).click()
+        expect(imported_case).to_contain_text('Este expediente es importado')
+        expect(imported_case.get_by_role('button', name='Guardar asunto')).to_have_count(0)
+        print('Asunto conectado: titular conserva historial y la fuente de la ficha importada no se modifica.')
         evidence = Path(os.environ['QA_FIXTURE']).with_name('browser-created.json')
         evidence.write_text(json.dumps({'clientId': client_row['id'], 'clientName': client_name,
-                                        'caseId': case_row['id'], 'caseTitle': case_name}), encoding='utf-8')
+                                        'caseId': case_row['id'], 'caseTitle': case_name, 'originalCaseTitle': original_case_name,
+                                        'titleReason': history_motive}), encoding='utf-8')
         term_title = 'Término de ensayo sin revisión'
         term_date = '2020-02-18'
         open_view('terms')

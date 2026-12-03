@@ -49,5 +49,6 @@
   "20261203113000_legaltech_v048_deadline_evidence.sql": "dd2a947f7401d901eda7d9baac9a66831d67831766f0c1e4256e51c23126cf29",
   "20261203123000_legaltech_v049_storage_metadata_match.sql": "7c3718ab9f6a4c8a2fe6762f861d6ed4375ee1372be3d6001436c352f5ad80fe",
   "20261203163000_legaltech_v050_manual_deadline_revision.sql": "12c373a0fc9bf7b56f04725d73c82e2ba71845b5661947b2f55169530c7d1074",
-  "20261203170000_legaltech_v051_judicial_calendar_chiquinquira.sql": "a3d8ce53dc9a8a2ef8e5e7525b9c5e4eb68ab95bd0e8b2684ca02952f6fac856"
+  "20261203170000_legaltech_v051_judicial_calendar_chiquinquira.sql": "a3d8ce53dc9a8a2ef8e5e7525b9c5e4eb68ab95bd0e8b2684ca02952f6fac856",
+  "20261203173000_legaltech_v052_case_title_history.sql": "3f6aefbc42f3f5c47ddc6f7e6c82405af358b1ce2686624f08ba837ca5f30055"
 }

@@ -42,6 +42,14 @@ try{
   const clients=await req(rest,'/lt6_clients?select=id,display_name,privacy_basis&id=eq.'+browserCreated.clientId,'GET',undefined,verified.access_token);
   assert.deepEqual(clients,[{id:browserCreated.clientId,display_name:browserCreated.clientName,privacy_basis:'pendiente'}]);
   console.log('Restauración real local: cliente y expediente dados de alta en el navegador conservan vinculación, titular y tratamiento pendiente.');
+  const titleHistory=await req(rest,'/rpc/lt52_case_title','POST',{p_action:'history',p_case:browserCreated.caseId},verified.access_token);
+  assert.equal(titleHistory.title,browserCreated.caseTitle);
+  assert.equal(titleHistory.revision,1);
+  assert.deepEqual(titleHistory.entries.map(x=>[x.previous_title,x.new_title,x.reason,x.actor_id]),[
+   [browserCreated.originalCaseTitle,browserCreated.caseTitle,browserCreated.titleReason,f.account]
+  ]);
+  console.log('Restauración real local: asunto anterior, nuevo y constancia conservados sin modificar la identidad del expediente.');
+
   const incomplete=await req(rest,'/rpc/lt37_quality','POST',{p_action:'detail',p_data:{case_id:f.incompleteCase}},verified.access_token);
   assert.equal(incomplete.case.docket_raw,'99999-000');
   assert.deepEqual(incomplete.case.dockets,[]);

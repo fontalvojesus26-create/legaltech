@@ -101,6 +101,14 @@ async function verifyRoleWorkflow(owner,ownerToken){
   }
   const [aux,sec]=profiles;
   const [auxToken,secToken]=active;
+  for(const token of active)await assert.rejects(call(rest,'/rpc/lt52_case_title','POST',{p_action:'history',p_case:cid},token),/HTTP 403 42501/);
+  const importedTitle=await call(rest,'/rpc/lt52_case_title','POST',{p_action:'history',p_case:cid},ownerToken);
+  assert.equal(importedTitle.imported,true);
+  assert.equal(importedTitle.editable,false);
+  assert.equal(importedTitle.entries.length,2);
+  await assert.rejects(call(rest,'/rpc/lt52_case_title','POST',{p_action:'save',p_case:cid,p_revision:2,
+   p_request:randomUUID(),p_expected_title:importedTitle.title,p_title:'No alterar el asunto importado',p_reason:'Ficha de prueba no editable'},ownerToken),/HTTP 403 42501/);
+  console.log('Asunto de expediente: solo titular, historial conservado, duplicados de solicitud y revisión antigua controlados; importados protegidos.');
   const docketQuery='/lt11_case_registry?select=case_id&dockets=cs.'+encodeURIComponent('{'+docket+'}');
   for(const ownStaffToken of [auxToken,secToken]){
    assert.deepEqual(await call(rest,docketQuery,'GET',undefined,ownStaffToken),[{case_id:cid}]);
@@ -350,6 +358,23 @@ try{
  const enter=await call(rest,'/rpc/lt21_enter_workspace','POST',{p_portal_event:opened.event_id},verified.access_token);
  assert.equal(enter.user_id,account.id);
  assert.deepEqual(await call(rest,'/lt6_cases?select=id','GET',undefined,verified.access_token),[{id:cid}]);
+ const titleRpc='/rpc/lt52_case_title',titleHistory={p_action:'history',p_case:cid};
+ const titleCorrection={p_action:'save',p_case:cid,p_revision:0,p_expected_title:'Expediente ficticio',
+   p_request:randomUUID(),p_title:'Asunto temporal corregido',p_reason:'Rectificación de asunto en expediente sintético'};
+ assert.deepEqual(await call(rest,titleRpc,'POST',titleHistory,verified.access_token),
+   {revision:0,title:'Expediente ficticio',editable:true,imported:false,entries:[]});
+ await assert.rejects(call(rest,'/lt6_cases?id=eq.'+cid,'PATCH',{title:'Intento de edición directa'},verified.access_token),/HTTP 403 42501/);
+ assert.deepEqual(await Promise.all([
+  call(rest,titleRpc,'POST',titleCorrection,verified.access_token),call(rest,titleRpc,'POST',titleCorrection,verified.access_token)
+ ]),[{revision:1},{revision:1}]);
+ await assert.rejects(call(rest,titleRpc,'POST',{...titleCorrection,p_request:randomUUID()},verified.access_token),/HTTP (?:409|500) 40001/);
+ const retained=await call(rest,titleRpc,'POST',titleHistory,verified.access_token);
+ assert.equal(retained.entries.length,1);
+ assert.equal(retained.entries[0].actor_id,account.id);
+ assert.equal(retained.entries[0].previous_title,'Expediente ficticio');
+ assert.equal(retained.title,'Asunto temporal corregido');
+ assert.deepEqual(await call(rest,titleRpc,'POST',{...titleCorrection,p_revision:1,p_request:randomUUID(),
+   p_expected_title:retained.title,p_title:'Expediente ficticio',p_reason:'Restablecer el nombre del ensayo aislado'},verified.access_token),{revision:2});
  await call(rest,'/lt6_documents','POST',{id:doc,firm_id:firm,case_id:cid,title:'PDF de ensayo',classification:'reservado',
    object_path:path,mime_type:'application/pdf',size_bytes:file.length,sha256:expected,created_by:account.id},verified.access_token);
  await call(store,'/object/777-legaltech-v06/'+path,'POST',file,verified.access_token);

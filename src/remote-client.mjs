@@ -432,6 +432,17 @@ export function createRemoteClient(rawConfig,fetchFn=fetch){
    const result=await auth(`/factors/${encode(pendingFactor.id)}/verify`,{method:'POST',body:{challenge_id:pendingFactor.challengeId,code:String(code)}},preMfa.access_token);
    return finishMfa(result);
   },
+  async caseTitle({action,caseId,revision=null,request=null,expectedTitle=null,title=null,reason=null}){
+   if(!uuidPattern.test(caseId)||!['history','save'].includes(action))throw Error('Expediente inválido');
+   const body={p_action:action,p_case:caseId};
+   if(action==='save'){
+    if(!Number.isSafeInteger(revision)||revision<0||!uuidPattern.test(request)||typeof expectedTitle!=='string'||typeof title!=='string'||title.trim().length<2||title.trim().length>250||typeof reason!=='string'||reason.trim().length<10||reason.trim().length>500)throw Error('Completa el asunto y el motivo de la corrección');
+    Object.assign(body,{p_revision:revision,p_request:request,p_expected_title:expectedTitle,p_title:title.trim(),p_reason:reason.trim()});
+   }
+   const result=await api('/rest/v1/rpc/lt52_case_title',{method:'POST',body});
+   if(!Number.isSafeInteger(result?.revision)||(action==='history'&&(typeof result.title!=='string'||typeof result.editable!=='boolean'||typeof result.imported!=='boolean'||!Array.isArray(result.entries))))throw Error('No se pudo confirmar el asunto del expediente');
+   return result;
+  },
   async listCases(){let all=[];for(let offset=0;offset<10000;offset+=100){const page=await api('/rest/v1/lt6_cases?select=id,firm_id,title,specialty,status,owner_id,created_at&order=created_at.desc,id.asc&limit=100&offset='+offset);all.push(...page);if(page.length<100)return all;}throw Error('Hay más de 10000 expedientes; refine la consulta');},
   async listClients(){let all=[];for(let offset=0;offset<10000;offset+=100){const page=await api('/rest/v1/lt6_clients?select=id,display_name,privacy_basis,created_at&order=created_at.desc,id.asc&limit=100&offset='+offset);all.push(...page);if(page.length<100)return all;}throw Error('Hay más de 10000 clientes; refine la consulta');},
   async listStaff(){return api('/rest/v1/lt6_staff?select=user_id,display_name,role,active&active=eq.true');},
