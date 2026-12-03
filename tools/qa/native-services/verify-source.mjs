@@ -7,6 +7,7 @@ const {testTotp}=await import(pathToFileURL(process.env.QA_REPO+'/tools/qa/verif
 const admin=process.env.SERVICE_KEY;
 const a='http://127.0.0.1:21681',rest='http://127.0.0.1:21682',store='http://127.0.0.1:21683';
 const firm=randomUUID(), cid=randomUUID(), doc=randomUUID(), cl=randomUUID();
+const docket='99999000000020300000100', secondImportedCase=randomUUID();
 const file=Buffer.from('%PDF-1.7\n777 Legaltech documento QA exclusivamente ficticio\n');
 const path=firm+'/'+cid+'/'+doc+'/qa-restoration.pdf';
 const expected=createHash('sha256').update(file).digest('hex');
@@ -75,11 +76,13 @@ async function verifyRoleWorkflow(owner,ownerToken){
  const records=await call(rest,'/lt6_documents?select=classification&order=classification','GET',undefined,ownerToken);
  assert.deepEqual(records.map(d=>d.classification),expectedOwner);
  const citation=(await call(rest,'/lt6_documents?select=id&case_id=eq.'+cid+'&classification=eq.administrativo','GET',undefined,ownerToken))[0].id;
- const batch=randomUUID();
+ const batch=randomUUID(), otherBatch=randomUUID();
  seed(`INSERT INTO public.lt11_import_batches(id,firm_id,source_name,source_sha256,source_rows,matter_count,created_by)
-  VALUES ('${batch}','${firm}','Matriz ficticia QA','${expected}',1,1,'${owner}');
- INSERT INTO public.lt11_case_registry(case_id,firm_id,batch_id,source_key,claimant_label,control_label,retrieval_status)
-  VALUES ('${cid}','${firm}','${batch}','qa-ficha','Expediente importado ficticio QA','Control ficticio','por_verificar');
+  VALUES ('${batch}','${firm}','Matriz ficticia QA','${expected}',1,1,'${owner}'),
+         ('${otherBatch}','${otherFirm}','Matriz ficticia segunda firma','${expected}',0,1,'${other.id}');
+ INSERT INTO public.lt11_case_registry(case_id,firm_id,batch_id,source_key,claimant_label,control_label,retrieval_status,docket_raw,dockets)
+  VALUES ('${cid}','${firm}','${batch}','qa-ficha','Expediente importado ficticio QA','Control ficticio','por_verificar','${docket}',ARRAY['${docket}']),
+         ('${otherCase}','${otherFirm}','${otherBatch}','qa-segunda','Proceso importado de otra firma QA','Control independiente','por_buscar','${docket}',ARRAY['${docket}']);
  INSERT INTO public.lt11_source_rows(firm_id,batch_id,case_id,sheet_name,row_number,original_cells)
   VALUES ('${firm}','${batch}','${cid}','Hoja ficticia',2,'{"origen":"Nombre sin modificar del informe QA"}');`);
  const active=[];
@@ -96,6 +99,12 @@ async function verifyRoleWorkflow(owner,ownerToken){
   }
   const [aux,sec]=profiles;
   const [auxToken,secToken]=active;
+  const docketQuery='/lt11_case_registry?select=case_id&dockets=cs.'+encodeURIComponent('{'+docket+'}');
+  for(const ownStaffToken of [auxToken,secToken]){
+   assert.deepEqual(await call(rest,docketQuery,'GET',undefined,ownStaffToken),[{case_id:cid}]);
+  }
+  assert.deepEqual(await call(rest,docketQuery,'GET',undefined,active[2]),[]);
+  assert.deepEqual(await call(rest,docketQuery,'GET',undefined,active[3]),[{case_id:otherCase}]);
   for(const token of active){
    await assert.rejects(call(rest,'/rpc/lt39_case_profile','POST',{p_action:'get',p_data:{case_id:cid}},token),/HTTP 403 42501/);
   }
@@ -339,6 +348,13 @@ try{
  assert.deepEqual(await call(rest,'/lt6_cases?select=id','GET',undefined,fresh.access_token),[]);
  console.log('Caducidad local: una portada vencida no permite entrar con MFA; una sesión interna vencida no consulta expedientes aunque su token no haya vencido.');
 
- if(process.env.QA_FIXTURE)await writeFile(process.env.QA_FIXTURE,JSON.stringify({email,password,totpSecret:factor.totp.secret,doc,cid,path,expected,account:account.id,hearing,eventId,deadline,staff}),{mode:0o600,flag:'wx'});
+ // Create a same-firm second hit after checking the first case's role boundaries.
+ seed(`INSERT INTO public.lt6_cases(id,firm_id,client_id,title,specialty,owner_id)
+  VALUES ('${secondImportedCase}','${firm}','${cl}','Segundo expediente importado QA','administrativo','${account.id}');
+ INSERT INTO public.lt11_case_registry(case_id,firm_id,batch_id,source_key,claimant_label,control_label,retrieval_status,docket_raw,dockets)
+  SELECT '${secondImportedCase}',r.firm_id,r.batch_id,'qa-otra-ficha','Segundo expediente importado QA','Control de coincidencia','por_buscar','${docket}',ARRAY['${docket}']
+  FROM public.lt11_case_registry r WHERE r.case_id='${cid}';
+ UPDATE public.lt11_import_batches SET matter_count=2 WHERE firm_id='${firm}';`);
+ if(process.env.QA_FIXTURE)await writeFile(process.env.QA_FIXTURE,JSON.stringify({email,password,totpSecret:factor.totp.secret,doc,cid,path,expected,account:account.id,hearing,eventId,deadline,staff,docket,secondImportedCase}),{mode:0o600,flag:'wx'});
  console.log('Flujo real de servicios locales: dos accesos, TOTP, expediente visible tras registrar entrada, PDF privado enviado y descargado con SHA-256 íntegra.');
 }catch(e){console.error('Flujo de servicios locales no completado:',String(e.message??e).split('\n')[0]);process.exitCode=1;}

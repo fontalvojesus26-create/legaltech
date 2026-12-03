@@ -31,7 +31,10 @@ try{
  const browserUsed=process.env.LEGALTECH_NATIVE_BROWSER==='1';
  const browserCreated=browserUsed && JSON.parse(await readFile(join(dirname(process.env.QA_FIXTURE),'browser-created.json'),'utf8'));
  const accessible=(await req(rest,'/lt6_cases?select=id','GET',undefined,verified.access_token)).map(row=>row.id).sort();
- assert.deepEqual(accessible,(browserUsed?[f.cid,browserCreated.caseId]:[f.cid]).sort());
+ assert.deepEqual(accessible,(browserUsed?[f.cid,f.secondImportedCase,browserCreated.caseId]:[f.cid,f.secondImportedCase]).sort());
+ const docketMatches=await req(rest,'/lt11_case_registry?select=case_id&dockets=cs.'+encodeURIComponent('{'+f.docket+'}'),'GET',undefined,verified.access_token);
+ assert.deepEqual(docketMatches.map(x=>x.case_id).sort(),[f.cid,f.secondImportedCase].sort());
+ console.log('Restauración real local: la búsqueda por radicado conserva dos coincidencias internas, sin devolver el caso de otra firma.');
  if(browserUsed){
   const visible=await req(rest,'/lt6_cases?select=id,client_id,title,specialty,owner_id&id=eq.'+browserCreated.caseId,'GET',undefined,verified.access_token);
   assert.deepEqual(visible,[{id:browserCreated.caseId,client_id:browserCreated.clientId,title:browserCreated.caseTitle,

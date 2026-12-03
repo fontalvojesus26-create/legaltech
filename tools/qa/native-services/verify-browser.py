@@ -127,7 +127,7 @@ with sync_playwright() as playwright:
         page.fill('#mfa-code', code())
         page.locator('#mfa-form button[type=submit]').click()
         expect(page.locator('#workspace')).to_be_visible()
-        expect(page.locator('#count-cases')).to_have_text('1')
+        expect(page.locator('#count-cases')).to_have_text('2')
         fits_viewport('resumen')
         enter = requests.index(('/rest/v1/rpc/lt21_enter_workspace', 200))
         assert any(path == '/rest/v1/lt6_cases' and status == 200 for path, status in requests[enter+1:])
@@ -175,7 +175,7 @@ with sync_playwright() as playwright:
                                   and resp.request.method == 'GET') as reloaded:
             page.locator('#workspace-refresh').click()
         assert reloaded.value.status == 200
-        assert {case['id'] for case in reloaded.value.json()} == {fixture['cid'], case_row['id']}
+        assert {case['id'] for case in reloaded.value.json()} == {fixture['cid'], fixture['secondImportedCase'], case_row['id']}
         expect(case_list).to_contain_text(case_row['id'])
         evidence = Path(os.environ['QA_FIXTURE']).with_name('browser-created.json')
         evidence.write_text(json.dumps({'clientId': client_row['id'], 'clientName': client_name,
@@ -349,6 +349,34 @@ with sync_playwright() as playwright:
             assert docx.value.path().read_bytes() == word_bytes
         assert not interruptions
         print('Word conectado: cortes antes y después de guardar, sin éxito prematuro, una versión y recuperación byte a byte.')
+        open_view('import')
+        cards = page.locator('#import-results article')
+        expect(cards).to_have_count(2)
+        docket = fixture['docket']
+        dotted_docket = f'{docket[:5]}-{docket[5:7]}.{docket[7:9]} {docket[9:]}'
+        page.fill('#import-query', dotted_docket)
+        submit_search = page.locator('#import-search').get_by_role('button', name='Buscar procesos')
+
+        def search_docket():
+            with page.expect_response(lambda response: '/rest/v1/lt11_case_registry?' in response.url) as search:
+                submit_search.click()
+            assert search.value.ok
+
+        search_docket()
+        expect(cards).to_have_count(2)
+        expect(cards.filter(has_text='Proceso importado de otra firma QA')).to_have_count(0)
+        page.select_option('#import-status', 'por_buscar')
+        search_docket()
+        expect(cards).to_have_count(1)
+        expect(cards.first).to_contain_text('Segundo expediente importado QA')
+        cards.first.get_by_role('button', name='Abrir proceso').click()
+        expect(page.locator('#import-detail-title')).to_contain_text('Segundo expediente importado QA')
+        page.select_option('#import-status', '')
+        page.fill('#import-query', docket[:-1]+'1')
+        search_docket()
+        expect(page.locator('#import-result-note')).to_contain_text('No hay asuntos')
+        expect(page.locator('#import-detail')).to_be_hidden()
+        print('Expedientes conectados: radicado con separadores, dos coincidencias, filtro, detalle y búsqueda sin resultado.')
         open_view('quality')
         qa_registry = page.locator('#quality-list article').filter(has_text='Expediente importado ficticio QA')
         qa_registry.get_by_role('button', name='Revisar expediente').click()
@@ -442,6 +470,15 @@ with sync_playwright() as playwright:
         begin_staff_login()
         complete_staff_login()
         expect(staff_page.locator('.workspace-nav button[data-open=quality]')).to_be_hidden()
+        if mobile:
+            staff_page.locator('#shell-menu').click()
+        staff_page.locator('.workspace-nav button[data-open=import]:visible').first.click()
+        staff_cards = staff_page.locator('#import-results article')
+        expect(staff_cards).to_have_count(1)
+        staff_page.fill('#import-query', docket)
+        staff_page.locator('#import-search').get_by_role('button', name='Buscar procesos').click()
+        expect(staff_cards).to_have_count(1)
+        expect(staff_cards.first).to_contain_text('Expediente importado ficticio QA')
         if mobile:
             staff_page.locator('#shell-menu').click()
         staff_page.locator('.workspace-nav button[data-open=events]:visible').first.click()
