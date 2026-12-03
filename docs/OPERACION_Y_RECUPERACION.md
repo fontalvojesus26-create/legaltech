@@ -51,14 +51,16 @@ En Linux x86-64, con Node 22.16 o posterior, Bash, OpenSSL, curl, zstd, Python 3
 
 Resultado del ensayo del 3 de diciembre de 2026:
 
-- Se aplicaron los 45 pasos de migración de ensayo sobre PostgreSQL 17.11 con Auth y Storage oficiales.
+- Se aplicaron las 46 migraciones revisadas para el ensayo sobre PostgreSQL 17.11 con Auth y Storage oficiales.
 - Una cuenta ficticia abrió el portal, completó TOTP con una segunda sesión y solo vio su expediente después de registrarse la entrada. Cargó y descargó un PDF ficticio con coincidencia de bytes y SHA-256.
 - Se cerraron los servicios y se copiaron por separado la base y los archivos. Los servicios restaurados arrancaron en otros puertos. La misma cuenta se autenticó, conservó el control de doble acceso y descargó el PDF con la huella esperada.
 
-Este resultado acredita recuperación local de los dos componentes con datos ficticios. No certifica la recuperación administrada en un plan de Supabase alojado, los tiempos de producción ni la aceptación del equipo. La prueba de navegador de este repositorio sigue usando una interfaz simulada y es evidencia separada.
+Este resultado acredita recuperación local de los dos componentes con datos ficticios. No certifica la recuperación administrada en un plan de Supabase alojado, los tiempos de producción ni la aceptación del equipo. El ensayo de navegador con respuestas simuladas es evidencia separada del que usa los servicios locales reales.
 
 ### Ampliación del ensayo: cinco perfiles y navegador
 
 En la misma instalación aislada se registraron cinco cuentas ficticias con TOTP, distribuidas entre dos firmas. El abogado titular vio las cuatro clasificaciones; el auxiliar asignado vio las categorías administrativa y de trabajo; secretaría vio la administrativa; el abogado no asignado no vio el expediente, y el abogado de la otra firma solo vio su propio expediente. Los perfiles autorizados descargaron exactamente los archivos visibles. Secretaría registró una notificación, el auxiliar propuso un término y el abogado lo revisó; el resultado fue visible para el auxiliar. Con una tarea versionada, el abogado asignó y el auxiliar dejó constancia de cierre; el abogado confirmó el estado y cerró el término con constancia. Al retirar su asignación, su sesión abierta dejó de ver expedientes, documentos y términos; la cuenta de secretaría conservó su acceso.
 
 Para incluir la comprobación de la interfaz, instala Playwright para Python y Chromium, y agrega `LEGALTECH_NATIVE_BROWSER=1` al comando de ensayo. Si se requiere, `LEGALTECH_PYTHON` y `LEGALTECH_CHROMIUM` seleccionan instalaciones ya disponibles. Chromium ejerció la portada, la segunda capa con TOTP, la vista de un expediente autorizado y el cierre de sesión. El transporte de prueba reenvía las llamadas del origen sintético solo a los procesos locales; no modifica la aplicación de producción ni sustituye las respuestas del servidor. La prueba de tres anchos con respuestas simuladas sigue siendo una comprobación separada.
+
+La variable `LEGALTECH_BROWSER_WIDTH` selecciona 320, 390 o 1280 píxeles (1280 por defecto). Con servicios oficiales locales y Chromium se completaron el doble acceso, las altas, la agenda de términos, la consulta de tareas, las audiencias y la descarga de su citación, y la salida. En la vista móvil se verificó la apertura y el cierre del menú, y que acceso, resumen y audiencias no requirieran desplazamiento horizontal. La emulación móvil no sustituye las pruebas de los equipos del despacho.

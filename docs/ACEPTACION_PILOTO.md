@@ -51,8 +51,8 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 | 41 | Verificar usuario y hora de acceso | P | S confirma que la entrada quedó registrada; falta consultar el reporte administrativo con usuario y hora. |
 | 42 | Registrar usuario, fecha y cambio crítico | P | PGL conserva la bitácora; falta cotejar contenido y responsables de una secuencia de cambios desde la vista operativa. |
 | 43 | Interrumpir carga y evitar un estado engañoso | P | T cubre reintento sin duplicación; falta interrumpir la carga en el recorrido conectado y revisar su estado. |
-| 44 | Repetir en los equipos de la firma | P | B real en escritorio y M en 320, 390 y 1280 px; falta validación en equipos y navegadores de la firma. |
-| 45 | Registrar defectos, prioridad y evidencia | P | El desborde del botón móvil fue corregido; falta cerrar el inventario de defectos de la ronda de aceptación. |
+| 44 | Repetir en los equipos de la firma | P | B conecta Chrome de prueba en escritorio y en vistas móviles de 320 y 390 px. Faltan dispositivos y navegadores del equipo. |
+| 45 | Registrar defectos, prioridad y evidencia | P | La vista móvil conectada reveló y permitió corregir el desborde de la barra de acciones a 320 px. Falta cerrar la ronda con el equipo. |
 | 46 | Resolver bloqueos y defectos de reserva | P | Pruebas de aislamiento local superadas; falta completar el inventario general y aplicar cierre sobre sus resultados. |
 | 47 | Confirmar correcciones y regresiones | P | Suite automatizada y navegador verificados; falta repetir después del último paquete de aceptación. |
 | 48 | Relevar un expediente entre tres roles | P | S acredita notificación, término, tarea y retiro de acceso; falta el mismo recorrido íntegro por la interfaz y con el equipo. |

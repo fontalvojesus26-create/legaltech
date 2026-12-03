@@ -65,3 +65,11 @@
  .legaltech-ui:not(.portal-gate):not(.workspace-ready) .top .pilot-label{display:none}
  .legaltech-ui:not(.portal-gate):not(.workspace-ready) .top #portal-lock{flex:0 0 auto;padding-inline:12px;white-space:nowrap}
 }
+
+/* Keep the connected workspace controls reachable at compact phone widths. */
+@media(max-width:480px){
+ .workspace-ready .workspace-heading{flex-direction:column;align-items:stretch;min-width:0}
+ .workspace-ready .workspace-heading>div{min-width:0}
+ .workspace-ready .heading-actions{flex-wrap:wrap;justify-content:flex-start}
+ .workspace-ready .heading-actions>button{max-width:100%}
+}

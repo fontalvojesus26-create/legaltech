@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 from urllib.parse import urlparse
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import Error as BrowserError, expect, sync_playwright
 
 origin = 'http://127.0.0.1:21880'
 pinned = 'https://abcdefghijklmnopqrst.supabase.co'
@@ -31,11 +31,16 @@ def code():
 
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(headless=True, **options)
-    page = browser.new_page(viewport={'width': 1280, 'height': 800})
+    width = int(os.environ.get('LEGALTECH_BROWSER_WIDTH', '1280'))
+    assert width in {320, 390, 1280}
+    mobile = width <= 390
+    page = browser.new_page(viewport={'width': width, 'height': 790 if mobile else 800},
+                            is_mobile=mobile, has_touch=mobile)
     errors, prevented, requests = [], [], []
+    closing = False
     page.on('pageerror', lambda error: errors.append(str(error)))
 
-    def forward(route):
+    def forward_request(route):
         url = urlparse(route.request.url)
         if route.request.url.startswith(origin + '/'):
             return route.continue_()
@@ -59,10 +64,36 @@ with sync_playwright() as playwright:
         requests.append((url.path, reply.status))
         return route.fulfill(response=reply, headers={**reply.headers, **cors})
 
+    def forward(route):
+        try:
+            forward_request(route)
+        except BrowserError:
+            if not closing:
+                errors.append('Falló una solicitud del transporte local')
+
+    def open_view(view):
+        if mobile:
+            page.locator('#shell-menu').click()
+            expect(page.locator('#shell-menu')).to_have_attribute('aria-expanded', 'true')
+        page.locator(f'.workspace-nav button[data-open={view}]:visible').first.click()
+        if mobile:
+            expect(page.locator('#shell-menu')).to_have_attribute('aria-expanded', 'false')
+
+    def fits_viewport(stage):
+        if mobile:
+            extent = page.evaluate('''() => [document.documentElement.scrollWidth, window.innerWidth]''')
+            if max(extent) > width + 1:
+                offenders = page.evaluate('''(limit) => [...document.querySelectorAll('body *')]
+                    .map(el => [el, el.getBoundingClientRect()]).filter(([el, r]) => r.width && r.right > limit + 1)
+                    .sort((a, b) => b[1].right - a[1].right).slice(0, 12)
+                    .map(([el, r]) => [el.tagName, el.id, el.getAttribute('class'), Math.round(r.right)])''', width)
+                raise AssertionError((stage, extent, width, offenders))
+
     try:
         page.route('**/*', forward)
         page.goto(origin + '/')
         expect(page.locator('#gate-form')).to_be_visible()
+        fits_viewport('acceso inicial')
         page.fill('#gate-email', fixture['email'])
         page.fill('#gate-password', fixture['password'])
         page.click('#gate-submit')
@@ -75,6 +106,7 @@ with sync_playwright() as playwright:
         page.locator('#mfa-form button[type=submit]').click()
         expect(page.locator('#workspace')).to_be_visible()
         expect(page.locator('#count-cases')).to_have_text('1')
+        fits_viewport('resumen')
         enter = requests.index(('/rest/v1/rpc/lt21_enter_workspace', 200))
         assert any(path == '/rest/v1/lt6_cases' and status == 200 for path, status in requests[enter+1:])
         page.locator('button[data-open=cases].text-button').click()
@@ -128,14 +160,14 @@ with sync_playwright() as playwright:
                                         'caseId': case_row['id'], 'caseTitle': case_name}), encoding='utf-8')
         term_title = 'Término de ensayo sin revisión'
         term_date = '2020-02-18'
-        page.locator('button[data-open=terms]:visible').first.click()
+        open_view('terms')
         page.select_option('#deadline-case', case_row['id'])
         page.fill('#deadline-title', term_title)
         page.fill('#deadline-due', term_date)
         page.fill('#deadline-rule', 'Fecha ficticia sin efecto jurídico')
         page.locator('#deadline-form button[type=submit]').click()
         expect(page.locator('#notice')).to_have_text('Término registrado SIN validación jurídica.')
-        page.locator('button[data-open=agenda]:visible').first.click()
+        open_view('agenda')
         agenda = page.locator('#agenda-panel')
         expect(agenda).to_be_visible()
         expect(page.locator('#agenda-updated')).to_contain_text('Hora de Bogotá')
@@ -165,12 +197,12 @@ with sync_playwright() as playwright:
             term.get_by_role('button', name='Cerrar término').click()
         assert closed.value.ok
         expect(term.get_by_role('button', name='Cerrar término')).to_have_count(0)
-        page.locator('button[data-open=agenda]:visible').first.click()
+        open_view('agenda')
         expect(page.locator('#agenda-overdue')).to_have_text('0')
         expect(entry).to_have_count(0)
         expect(agenda_list).to_contain_text('No hay pendientes')
         print('Agenda conectada: fecha vencida, advertencia, filtro, revisión de abogado y desaparición al cerrar con constancia.')
-        page.locator('button[data-open=tasks]:visible').first.click()
+        open_view('tasks')
         task_filter = page.locator('#task-filter')
         expect(task_filter).to_be_visible()
         page.select_option('#task-scope', 'all')
@@ -188,7 +220,7 @@ with sync_playwright() as playwright:
         expect(history.nth(2)).to_contain_text('Constancia de secretaría archivada')
         expect(history.nth(2)).to_contain_text('Versión 3 · Completada')
         print('Portal de tareas: búsqueda de la tarea cerrada y lectura del historial completo de reasignación.')
-        page.locator('button[data-open=agenda]:visible').first.click()
+        open_view('agenda')
         hearing_panel = page.locator('#hearing-panel')
         expect(hearing_panel).to_be_visible()
         hearing_case = page.locator('#hearing-case')
@@ -206,6 +238,7 @@ with sync_playwright() as playwright:
         hearing_row = page.locator('#hearing-list article').filter(has_text=hearing_title)
         expect(hearing_row).to_have_count(1)
         expect(hearing_row).to_contain_text('2031-03-31 · 23:30 (Bogotá)')
+        fits_viewport('audiencias')
         expect(page.locator('#hearing-history article')).to_have_count(1)
         with page.expect_download() as citation:
             page.locator('#hearing-history').get_by_role('button', name='Descargar citación').click()
@@ -232,6 +265,7 @@ with sync_playwright() as playwright:
         page.locator('#logout').click()
         expect(page.locator('#gate-form')).to_be_visible()
         assert not errors and not prevented, (errors, prevented)
-        print('Navegador del portal con servicios reales locales: dos accesos, código TOTP, expediente asignado, alta de cliente y expediente con validación de campos, y cierre.')
+        print(f'Navegador del portal a {width} px con servicios reales locales: dos accesos, código TOTP, expediente asignado, alta de cliente y expediente con validación de campos, y cierre.')
     finally:
+        closing = True
         browser.close()
