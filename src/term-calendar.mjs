@@ -1,13 +1,14 @@
 import {isIsoDay}from './agenda-calendar.mjs';
 export const TERM_RULE='co-cgp-dias-colectiva-v1-20261102';
-export const TERM_CALENDAR='co-judicial-2026-2028-v1';
+export const TERM_CALENDAR='co-judicial-2026-2028-v2';
 export const TERM_SOURCES=[
  {title:'CGP, artículo 118',url:'https://normograma.dian.gov.co/dian/compilacion/docs/ley_1564_2012.htm#118'},
  {title:'Festivos nacionales: Ley 51 de 1983',url:'https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=4954'},
  {title:'Vacancia judicial: Ley 31 de 1971 y sentencia C-063/96',url:'https://www.corteconstitucional.gov.co/relatoria/1996/c-063-96.htm'},
  {title:'Régimen de vacaciones: Ley 270, artículo 146 modificado en 2024',url:'https://cancilleria.gov.co/normograma/compilacion/docs/ley_0270_1996.htm#146'},
  {title:'17 de diciembre: Decreto 2780 de 1985, artículo 1',url:'https://sidn.ramajudicial.gov.co/SIDN/NORMATIVA/TEXTOS_COMPLETOS/5_DECRETOS/DECRETOS%201985/Decreto%202780%20de%201985%20%28Establece%20el%20d%C3%ADa%20judicial%29.pdf'},
- {title:'Día judicial: Decreto 3701 de 1985, artículo 7',url:'https://sidn.ramajudicial.gov.co/SIDN/NORMATIVA/TEXTOS_COMPLETOS/5_DECRETOS/DECRETOS%201985/Decreto%203701%20de%201985%20%28Recoocimientos%20honor%C3%ADficos%20a%20los%20empleados%20de%20la%20Rama%20Judicial%29.pdf'}
+ {title:'Día judicial: Decreto 3701 de 1985, artículo 7',url:'https://sidn.ramajudicial.gov.co/SIDN/NORMATIVA/TEXTOS_COMPLETOS/5_DECRETOS/DECRETOS%201985/Decreto%203701%20de%201985%20%28Recoocimientos%20honor%C3%ADficos%20a%20los%20empleados%20de%20la%20Rama%20Judicial%29.pdf'},
+ {title:'Ley 2578 de 2026, artículo 6: festivo nacional de Chiquinquirá',url:'https://dapre.presidencia.gov.co/normativa/normativa/LEY%20No.%202578%20DEL%2001%20DE%20JUNIO%20DE%202026.pdf#page=2'}
 ];
 export const CPACA_RULE="co-cpaca-traslado-inicial-199-v1-20261102";
 export const CPACA_BASIS="CPACA, artículos 172, 199 (Ley 2080 de 2021, art. 48) y 306; CGP, art. 118 y Ley 4 de 1913, art. 62.";
@@ -28,9 +29,10 @@ export function easterDay(year){
 }
 export function nationalHolidays(year){
  const easter=easterDay(year),rows=[];
- const add=(date,label,monday=false)=>{if(monday){const dow=new Date(date+'T00:00:00Z').getUTCDay();date=shiftDay(date,(8-dow)%7);}rows.push({day:date,kind:'festivo',label,source:TERM_SOURCES[1].url});};
+ const add=(date,label,monday=false,source=TERM_SOURCES[1].url)=>{if(monday){const dow=new Date(date+'T00:00:00Z').getUTCDay();date=shiftDay(date,(8-dow)%7);}rows.push({day:date,kind:'festivo',label,source});};
  for(const [md,label]of [['01-01','Año Nuevo'],['05-01','Día del Trabajo'],['07-20','Independencia'],['08-07','Batalla de Boyacá'],['12-08','Inmaculada Concepción'],['12-25','Navidad']])add(year+'-'+md,label);
  for(const [md,label]of [['01-06','Reyes Magos'],['03-19','San José'],['06-29','San Pedro y San Pablo'],['08-15','Asunción'],['10-12','12 de octubre'],['11-01','Todos los Santos'],['11-11','Independencia de Cartagena']])add(year+'-'+md,label,true);
+ add(year+'-07-09','Nuestra Señora del Rosario de Chiquinquirá',true,TERM_SOURCES[6].url);
  add(shiftDay(easter,-3),'Jueves Santo');add(shiftDay(easter,-2),'Viernes Santo');
  for(const [offset,label]of [[39,'Ascensión'],[60,'Corpus Christi'],[68,'Sagrado Corazón']])add(shiftDay(easter,offset),label,true);
  return rows.sort((a,b)=>(a.day<b.day?-1:a.day>b.day?1:0)||(a.label<b.label?-1:a.label>b.label?1:0));

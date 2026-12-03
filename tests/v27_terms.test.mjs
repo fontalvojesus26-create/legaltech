@@ -7,7 +7,7 @@ const id='98000000-0000-4000-8000-000000000001';
 export const params={rule_version:TERM_RULE,calendar_version:TERM_CALENDAR,title:'Plazo ficticio de ensayo',court:'Juzgado civil ficticio',base_on:'2026-11-03',days:5,basis:'Fundamento ficticio para el plazo',trigger_note:'Fecha base de ensayo, sin actuación real',calendar_note:'Calendario de ensayo con horario cotejado',confirm_scope:true,confirm_calendar:true,closures:[]};
 test('términos: Pascua y festivos móviles coinciden con fechas de control 2026–2028',()=>{
  assert.equal(easterDay(2026),'2026-04-05');assert.equal(easterDay(2027),'2027-03-28');assert.equal(easterDay(2028),'2028-04-16');
- const rows=nationalHolidays(2026);assert.equal(rows.length,18);for(const [name,day]of [['Reyes Magos','2026-01-12'],['San José','2026-03-23'],['Ascensión','2026-05-18'],['Corpus Christi','2026-06-08'],['Sagrado Corazón','2026-06-15'],['Todos los Santos','2026-11-02'],['Independencia de Cartagena','2026-11-16']])assert.equal(rows.find(r=>r.label===name).day,day);
+ const rows=nationalHolidays(2026);assert.equal(rows.length,19);for(const [name,day]of [['Reyes Magos','2026-01-12'],['San José','2026-03-23'],['Ascensión','2026-05-18'],['Corpus Christi','2026-06-08'],['Sagrado Corazón','2026-06-15'],['Todos los Santos','2026-11-02'],['Independencia de Cartagena','2026-11-16']])assert.equal(rows.find(r=>r.label===name).day,day);
 });
 test('términos: empieza al día siguiente y cuenta una sola vez cada día hábil',()=>{
  const r=calculateTerm(params);assert.equal(r.steps[0].day,'2026-11-04');assert.equal(r.due_on,'2026-11-10');assert.equal(r.steps.filter(s=>s.included).length,5);assert.deepEqual(r.steps.filter(s=>s.included).map(s=>s.count),[1,2,3,4,5]);
@@ -36,7 +36,7 @@ test('términos: rechaza cierres invertidos, enlaces ajenos, javascript y perío
  const c={from:'2026-11-04',to:'2026-11-05',reason:'Cierre de ensayo',source:'https://www.ramajudicial.gov.co/ensayo'};
  for(const change of [{from:'2026-11-06'},{source:'javascript:alert(1)'},{source:'https://ramajudicial.gov.co.evil.example/'},{source:'http://www.ramajudicial.gov.co/'},{reason:''},{source:'https://user:pass@www.ramajudicial.gov.co/'}])assert.throws(()=>normalizeTermInput({...params,closures:[{...c,...change}]}));
 });
-test('términos: el calendario no se prolonga silenciosamente fuera de su cobertura',()=>{assert.throws(()=>calculateTerm({...params,base_on:'2028-12-30',days:1}),/calendario/);assert.throws(()=>easterDay(2029),/2026 a 2028/);assert.equal(judicialCalendar().length,147);});
+test('términos: el calendario no se prolonga silenciosamente fuera de su cobertura',()=>{assert.throws(()=>calculateTerm({...params,base_on:'2028-12-30',days:1}),/calendario/);assert.throws(()=>easterDay(2029),/2026 a 2028/);assert.equal(judicialCalendar().length,150);});
 test('términos remotos: sin MFA no calcula, guarda, lista ni aprueba; no acepta aprobaciones implícitas',async()=>{
  const calls=[],client=createRemoteClient({url:'https://wwiyzwsgtwctuyxgjyjj.supabase.co',publishableKey:'sb_publishable_test'},async(...args)=>{calls.push(args);throw Error('Unexpected request');});
  await assert.rejects(client.termCalculation('preview',{case_id:id,params}),/MFA/);

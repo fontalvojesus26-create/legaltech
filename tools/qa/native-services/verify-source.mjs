@@ -3,6 +3,8 @@ import {createHash,randomBytes,randomUUID} from 'node:crypto';
 import {writeFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
+import {manualTermControls} from '../fixtures/manual-term-controls.mjs';
+import {normalizeTermInput} from '../../../src/term-calendar.mjs';
 const {testTotp}=await import(pathToFileURL(process.env.QA_REPO+'/tools/qa/verify-native-restore.mjs').href);
 const admin=process.env.SERVICE_KEY;
 const a='http://127.0.0.1:21681',rest='http://127.0.0.1:21682',store='http://127.0.0.1:21683';
@@ -413,6 +415,45 @@ try{
  INSERT INTO public.lt6_deadlines(firm_id,case_id,title,due_on,rule_reference,created_by,reviewed_by,reviewed_at,completed_by,completed_at,completion_note)
   SELECT '${firm}','${secondImportedCase}','Término histórico QA '||i,'2010-01-01'::date+i,'Simulación sin efecto jurídico',
    '${account.id}','${account.id}',now(),'${account.id}',now(),'Cierre del antecedente ficticio' FROM generate_series(1,305)i;`);
+ const previewOuter=await login();
+ const previewOpened=await call(rest,'/rpc/lt21_open_portal','POST',{},previewOuter.access_token);
+ await logout(previewOuter.access_token);
+ const previewInner=await login();
+ const previewChallenge=await call(a,'/factors/'+factor.id+'/challenge','POST',{},previewInner.access_token);
+ const previewAccess=await call(a,'/factors/'+factor.id+'/verify','POST',
+  {challenge_id:previewChallenge.id,code:testTotp(factor.totp.secret)},previewInner.access_token);
+ const previewToken=previewAccess.access_token;
+ await call(rest,'/rpc/lt21_enter_workspace','POST',{p_portal_event:previewOpened.event_id},previewToken);
+ try{
+  for(const control of manualTermControls){
+   const case_id=control.specialty==='otro'?cid:secondImportedCase;
+   const params=normalizeTermInput(control.params);
+   const body={p_action:'preview',p_data:{case_id,params}};
+   const {result}=await call(rest,'/rpc/lt27_terms','POST',body,previewToken);
+   await assert.rejects(call(rest,'/rpc/lt27_terms','POST',{...body,p_data:{case_id,params:{...params,calendar_version:'co-judicial-2026-2028-v1'}}},previewToken),/HTTP 400 22023/);
+   if(params.first_day)await assert.rejects(call(rest,'/rpc/lt27_terms','POST',{...body,p_data:{case_id,params:{...params,first_day:'2026-07-13',base_on:'2026-07-12'}}},previewToken),/HTTP 400 22023/);
+   assert.deepEqual(result.steps.filter(step=>step.included).map(step=>step.day),control.counted,control.id);
+   assert.deepEqual(result.steps.filter(step=>step.reasons.some(r=>r.kind==='festivo')).map(step=>step.day),control.holidays,control.id);
+   assert.equal(result.due_on,control.counted.at(-1),control.id);
+   assert.deepEqual(await call(rest,'/rpc/lt27_terms','POST',{p_action:'list',p_data:{case_id}},previewToken),[]);
+   await assert.rejects(call(rest,'/rpc/lt27_terms','POST',{...body,p_data:{case_id:case_id===cid?secondImportedCase:cid,params}},previewToken),/HTTP 400 22023/);
+  }
+  const oldId=randomUUID(),oldVersion='co-judicial-2026-2028-v1',oldFingerprint='a'.repeat(64);
+  const legacy=manualTermControls.find(c=>c.id==='CGP-02');
+  const oldParams={...legacy.params,calendar_version:oldVersion};
+  const sqlJson=value=>JSON.stringify(value).replaceAll("'","''");
+  seed(`INSERT INTO lt_private.lt27_proposals(id,firm_id,case_id,rule_version,params,result,fingerprint,created_by)
+    VALUES ('${oldId}','${firm}','${cid}','${legacy.params.rule_version}','${sqlJson(oldParams)}',
+    '${sqlJson({calendar_version:oldVersion,due_on:'2026-07-15',steps:[]})}','${oldFingerprint}','${account.id}')`);
+  const detail={p_action:'detail',p_data:{proposal_id:oldId}};
+  const before=await call(rest,'/rpc/lt27_terms','POST',detail,previewToken);
+  assert.equal(before.result.due_on,'2026-07-15');
+  await assert.rejects(call(rest,'/rpc/lt27_terms','POST',{
+   p_action:'approve',p_data:{proposal_id:oldId,revision:1,fingerprint:oldFingerprint,note:'No guardar esta fecha de un calendario anterior',confirm_review:true}
+  },previewToken),/HTTP 400 22023/);
+  assert.deepEqual(await call(rest,'/rpc/lt27_terms','POST',detail,previewToken),before);
+  console.log('Cotejo manual: el servicio coincide día por día en cuatro ejemplos CGP y CPACA; no guarda propuestas y rechaza especialidades ajenas.');
+ }finally{await logout(previewToken);}
  // Structurally valid one-page PDF, generated here; no judicial source is fetched.
  const importedId=randomUUID(),importedPath=[firm,cid,importedId,'qa-clasificacion.pdf'].join('/');
  const stream='0 0 m 100 100 l S';
