@@ -31,7 +31,7 @@ try{
  const browserUsed=process.env.LEGALTECH_NATIVE_BROWSER==='1';
  const browserCreated=browserUsed && JSON.parse(await readFile(join(dirname(process.env.QA_FIXTURE),'browser-created.json'),'utf8'));
  const accessible=(await req(rest,'/lt6_cases?select=id','GET',undefined,verified.access_token)).map(row=>row.id).sort();
- assert.deepEqual(accessible,(browserUsed?[f.cid,f.secondImportedCase,browserCreated.caseId]:[f.cid,f.secondImportedCase]).sort());
+ assert.deepEqual(accessible,(browserUsed?[f.cid,f.secondImportedCase,f.incompleteCase,browserCreated.caseId]:[f.cid,f.secondImportedCase,f.incompleteCase]).sort());
  const docketMatches=await req(rest,'/lt11_case_registry?select=case_id&dockets=cs.'+encodeURIComponent('{'+f.docket+'}'),'GET',undefined,verified.access_token);
  assert.deepEqual(docketMatches.map(x=>x.case_id).sort(),[f.cid,f.secondImportedCase].sort());
  console.log('Restauración real local: la búsqueda por radicado conserva dos coincidencias internas, sin devolver el caso de otra firma.');
@@ -42,6 +42,12 @@ try{
   const clients=await req(rest,'/lt6_clients?select=id,display_name,privacy_basis&id=eq.'+browserCreated.clientId,'GET',undefined,verified.access_token);
   assert.deepEqual(clients,[{id:browserCreated.clientId,display_name:browserCreated.clientName,privacy_basis:'pendiente'}]);
   console.log('Restauración real local: cliente y expediente dados de alta en el navegador conservan vinculación, titular y tratamiento pendiente.');
+  const incomplete=await req(rest,'/rpc/lt37_quality','POST',{p_action:'detail',p_data:{case_id:f.incompleteCase}},verified.access_token);
+  assert.equal(incomplete.case.docket_raw,'99999-000');
+  assert.deepEqual(incomplete.case.dockets,[]);
+  assert.ok(incomplete.case.issues.includes('sin_radicado'));
+  assert.equal(incomplete.reviews[0].note,'Consultar la fuente: el radicado está incompleto');
+  console.log('Restauración real local: el radicado incompleto y su constancia reaparecen sin alterar el informe.');
   const profile=await req(rest,'/rpc/lt39_case_profile','POST',{p_action:'get',p_data:{case_id:f.cid}},verified.access_token);
   assert.deepEqual(profile.versions.map(v=>[v.revision,v.profile.parties[0].name,v.profile.amount,v.locator]),[
    [2,'Parte ficticia rectificada QA','1250.75','Acta ficticia posterior, página 3'],

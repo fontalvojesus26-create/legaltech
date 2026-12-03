@@ -61,6 +61,8 @@ export function mountProcessQuality({getContext,notice,onOpenArchive}){
    node('p','Radicados completos · '+(data.case.dockets.join(' · ')||'Sin completar')),
    node('p','Juzgado · '+(data.case.court||'Sin completar')),node('p','Ciudad · '+(data.case.city||'Sin completar')),
    node('p','Alertas · '+(data.case.issues.map(flag=>issues[flag]).join(' · ')||'Sin alertas de estos controles'),'small muted'));
+  if(data.case.issues.includes('radicado_repetido'))facts.append(node('p','El radicado compartido no identifica por sí solo un duplicado. Contrasta ambos expedientes con el informe original antes de decidir.', 'warning small'));
+  if(data.case.issues.includes('sin_radicado'))facts.append(node('p','No completes el radicado por inferencia. Conserva el dato del informe y deja constancia de la fuente que falta verificar.', 'warning small'));
   for(const row of source){
    const box=node('details');box.append(node('summary',row.sheet_name+' · fila '+row.row_number));
    const table=node('table','','source-table'),body=node('tbody');

@@ -7,7 +7,7 @@ const {testTotp}=await import(pathToFileURL(process.env.QA_REPO+'/tools/qa/verif
 const admin=process.env.SERVICE_KEY;
 const a='http://127.0.0.1:21681',rest='http://127.0.0.1:21682',store='http://127.0.0.1:21683';
 const firm=randomUUID(), cid=randomUUID(), doc=randomUUID(), cl=randomUUID();
-const docket='99999000000020300000100', secondImportedCase=randomUUID();
+const docket='99999000000020300000100', secondImportedCase=randomUUID(), incompleteCase=randomUUID();
 const file=Buffer.from('%PDF-1.7\n777 Legaltech documento QA exclusivamente ficticio\n');
 const path=firm+'/'+cid+'/'+doc+'/qa-restoration.pdf';
 const expected=createHash('sha256').update(file).digest('hex');
@@ -355,7 +355,15 @@ try{
  INSERT INTO public.lt11_case_registry(case_id,firm_id,batch_id,source_key,claimant_label,control_label,retrieval_status,docket_raw,dockets)
   SELECT '${secondImportedCase}',r.firm_id,r.batch_id,'qa-otra-ficha','Segundo expediente importado QA','Control de coincidencia','por_buscar','${docket}',ARRAY['${docket}']
   FROM public.lt11_case_registry r WHERE r.case_id='${cid}';
- UPDATE public.lt11_import_batches SET matter_count=2 WHERE firm_id='${firm}';
+ INSERT INTO public.lt6_cases(id,firm_id,client_id,title,specialty,owner_id)
+  VALUES ('${incompleteCase}','${firm}','${cl}','Expediente con radicado incompleto QA','administrativo','${account.id}');
+ INSERT INTO public.lt11_case_registry(case_id,firm_id,batch_id,source_key,claimant_label,control_label,retrieval_status,docket_raw)
+  SELECT '${incompleteCase}',r.firm_id,r.batch_id,'qa-radicado-incompleto','Expediente con radicado incompleto QA','Control de dato parcial','sin_radicado_completo','99999-000'
+  FROM public.lt11_case_registry r WHERE r.case_id='${cid}';
+ INSERT INTO public.lt11_source_rows(firm_id,batch_id,case_id,sheet_name,row_number,original_cells)
+  SELECT r.firm_id,r.batch_id,'${incompleteCase}','Hoja ficticia',3,'{"radicado":"99999-000"}'
+  FROM public.lt11_case_registry r WHERE r.case_id='${cid}';
+ UPDATE public.lt11_import_batches SET matter_count=3,source_rows=2 WHERE firm_id='${firm}';
  INSERT INTO public.lt6_deadlines(firm_id,case_id,title,due_on,rule_reference,created_by,reviewed_by,reviewed_at,completed_by,completed_at,completion_note)
   SELECT '${firm}','${secondImportedCase}','Término histórico QA '||i,'2010-01-01'::date+i,'Simulación sin efecto jurídico',
    '${account.id}','${account.id}',now(),'${account.id}',now(),'Cierre del antecedente ficticio' FROM generate_series(1,305)i;`);
@@ -379,6 +387,6 @@ try{
     '${importedPath}','${importedSha}',${imported.length},1,'disponible',now(),'${account.id}'
   FROM public.lt11_case_registry r WHERE r.case_id='${cid}';`);
  await call(store,'/object/777-legaltech-sentencias/'+importedPath,'POST',imported,admin);
- if(process.env.QA_FIXTURE)await writeFile(process.env.QA_FIXTURE,JSON.stringify({email,password,totpSecret:factor.totp.secret,doc,cid,path,expected,account:account.id,hearing,eventId,deadline,staff,assistant,docket,secondImportedCase,imported:{id:importedId,path:importedPath,sha:importedSha}}),{mode:0o600,flag:'wx'});
+ if(process.env.QA_FIXTURE)await writeFile(process.env.QA_FIXTURE,JSON.stringify({email,password,totpSecret:factor.totp.secret,doc,cid,path,expected,account:account.id,hearing,eventId,deadline,staff,assistant,docket,secondImportedCase,incompleteCase,imported:{id:importedId,path:importedPath,sha:importedSha}}),{mode:0o600,flag:'wx'});
  console.log('Flujo real de servicios locales: dos accesos, TOTP, expediente visible tras registrar entrada, PDF privado enviado y descargado con SHA-256 íntegra.');
 }catch(e){console.error('Flujo de servicios locales no completado:',String(e.message??e).split('\n')[0]);process.exitCode=1;}
