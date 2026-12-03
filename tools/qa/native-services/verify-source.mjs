@@ -95,7 +95,12 @@ async function verifyRoleWorkflow(owner,ownerToken){
   await call(rest,'/lt6_deadlines?id=eq.'+deadline,'PATCH',{reviewed_by:owner,reviewed_at:new Date().toISOString()},ownerToken);
   const after=await call(rest,'/lt6_deadlines?select=reviewed_by&id=eq.'+deadline,'GET',undefined,auxToken);
   assert.deepEqual(after,[{reviewed_by:owner}]);
-  console.log('Cinco cuentas con TOTP y dos firmas: visibilidad por rol y clasificación, descarga autorizada, notificación y término revisado por abogado.');
+  await call(rest,'/lt6_members?case_id=eq.'+cid+'&user_id=eq.'+aux.id,'DELETE',undefined,ownerToken);
+  assert.deepEqual(await call(rest,'/lt6_cases?select=id','GET',undefined,auxToken),[]);
+  assert.deepEqual(await call(rest,'/lt6_documents?select=id','GET',undefined,auxToken),[]);
+  assert.deepEqual(await call(rest,'/lt6_deadlines?select=id','GET',undefined,auxToken),[]);
+  assert.deepEqual(await call(rest,'/lt6_cases?select=id','GET',undefined,secToken),[{id:cid}]);
+  console.log('Cinco cuentas con TOTP y dos firmas: visibilidad por rol y clasificación, descarga autorizada, notificación, término revisado y retiro efectivo de asignación sin afectar a secretaría.');
  }finally{
   await Promise.all(active.map(token=>logout(token)));
  }
