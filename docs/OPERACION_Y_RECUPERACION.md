@@ -38,3 +38,9 @@ supabase start --runtime native --stack legaltech-qa-native \
 ```
 
 Ejecuta estas pruebas solo dentro de ese directorio y contra la URL local que devuelve el CLI. No uses `supabase link`, `--remote` ni configuración o credenciales de producción. La comprobación debe usar cuentas y archivos ficticios. No imprimas ni guardes las claves locales en el repositorio. El camino nativo no queda certificado hasta completar inicio, doble factor, permisos y manejo de objetos. Si la estación no permite ejecutarlo, usa un entorno aislado compatible, no la base de producción.
+
+## Verificar el objeto después de la restauración
+
+El comando `node tools/qa/verify-native-restore.mjs /ruta/privada/fixture.json` verifica dos instalaciones QA locales en puertos distintos. Antes de ejecutarlo, crea sendas cuentas ficticias con autenticador TOTP verificado y un abogado asignado al expediente ficticio. Guarda el mismo documento y sus metadatos en el original y recupéralos en el destino. La ruta debe terminar exactamente en `qa-restoration.pdf` y el identificador y la huella de referencia se registran antes del respaldo.
+
+El JSON reúne `documentId`, `sha256` y las secciones `source` y `restored`. Cada sección contiene `origin` (127.0.0.1 con su puerto local), `apiKey` (solo publicable), `email` (@example.invalid), `password` y `totpSecret` de esa cuenta ficticia. Mantén este archivo temporal fuera de Git con permisos restringidos. El verificador no crea la copia, no restaura por sí solo y no conecta a Supabase alojado. La prueba automatizada de este verificador usa respuestas simuladas y no reemplaza su ejecución contra dos instalaciones reales de QA.
