@@ -148,7 +148,7 @@ for f in "$work"/*.sql; do
   echo "No se aplicó la migración de ensayo $(basename "$f")."; exit 6
  fi
 done
-echo 'Los 45 pasos de aplicación se ejecutaron sobre la base oficial aislada.'
+echo 'Las migraciones de aplicación revisadas se ejecutaron sobre la base oficial aislada.'
 "$qa/bin/postgrest/bin/postgrest" > "$run/rest.log" 2>&1 &
 restpid=$!
 "$qa/bin/storage/bin/storage" > "$run/storage.log" 2>&1 &
@@ -168,6 +168,10 @@ if test "${LEGALTECH_NATIVE_BROWSER:-0}" = 1; then
   # Never reuse a local production configuration; only the synthetic pin.
   printf '%s\n' '{"url":"https://abcdefghijklmnopqrst.supabase.co","publishableKey":"sb_publishable_native_qa","projectRef":"abcdefghijklmnopqrst","productionReady":true,"portalGateRequired":true}' > "$run/browser-config.json"
   (cd "$run/portal" && LEGALTECH_STAGING_PROJECT_REF=abcdefghijklmnopqrst LEGALTECH_PUBLIC_CONFIG_FILE="$run/browser-config.json" npm run build:portal) > "$run/browser-build.log" 2>&1
+  # Load the matching portal shell only into this disposable loopback database.
+  # Historical migrations otherwise provide an earlier shell paired with newer JS.
+  psql -h 127.0.0.1 -p "$POSTGRES_PORT" -U supabase_admin -d postgres --no-psqlrc -v ON_ERROR_STOP=1 \
+    -f "$run/portal/build/portal-release.sql" > "$run/browser-release.log" 2>&1
   PORT=21880 node "$run/portal/src/portal-server.mjs" > "$run/portal.log" 2>&1 & portalpid=$!
   for i in $(seq 1 50); do
     if curl --noproxy 127.0.0.1 --fail --silent http://127.0.0.1:21880/ >/dev/null; then break; fi

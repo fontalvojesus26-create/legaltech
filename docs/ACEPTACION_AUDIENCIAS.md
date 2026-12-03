@@ -2,6 +2,10 @@
 
 El portal conectado puede registrar una actuación de tipo «audiencia» con fecha y resumen. La agenda muestra tareas y términos pendientes, no audiencias. Registrar otra actuación no demuestra que una audiencia quedó reprogramada ni cuál de sus fechas sigue vigente. No usar un término ficticio como sustituto.
 
+## Avance en la rama de pruebas
+
+La base de datos conserva versiones de alta, cambio y cancelación. En el ensayo con servicios oficiales aislados se comprobó el cambio de día según hora de Bogotá, el conflicto de una edición desactualizada, la agenda sin duplicados, la visibilidad por perfil y la recuperación del historial con el vínculo a la citación. Para el piloto solo se admiten citaciones de clasificación administrativa en el mismo expediente. La interfaz conectada y la validación del equipo siguen pendientes.
+
 ## Criterio de aceptación
 
 1. Registrar una audiencia de prueba desde un expediente autorizado: fecha y hora en Bogotá, responsable habilitado, modalidad y referencia a una citación ya incorporada al expediente. La agenda distingue audiencias de términos y compromisos internos.

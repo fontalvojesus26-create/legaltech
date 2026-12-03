@@ -40,6 +40,9 @@ try{
   assert.deepEqual(clients,[{id:browserCreated.clientId,display_name:browserCreated.clientName,privacy_basis:'pendiente'}]);
   console.log('Restauración real local: cliente y expediente dados de alta en el navegador conservan vinculación, titular y tratamiento pendiente.');
  }
+ const hearings=await req(rest,'/lt46_hearing_versions?hearing_id=eq.'+f.hearing.id+'&order=revision.asc','GET',undefined,verified.access_token);
+ assert.deepEqual(hearings.map(x=>[x.id,x.created_by,x.starts_at,x.status]),f.hearing.history);
+ assert.ok(hearings.every(x=>x.citation_id===f.hearing.citation));
  const rows=await req(rest,'/lt6_documents?select=id,sha256,object_path&id=eq.'+f.doc,'GET',undefined,verified.access_token);
  assert.deepEqual(rows,[{id:f.doc,sha256:f.expected,object_path:f.path}]);
  const bytes=await req(storage,'/object/authenticated/777-legaltech-v06/'+f.path,'GET',undefined,verified.access_token);

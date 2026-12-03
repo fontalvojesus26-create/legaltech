@@ -73,7 +73,9 @@ async function verifyRoleWorkflow(owner,ownerToken){
  const expectedOwner=['administrativo','reservado','secreto_profesional','trabajo'];
  const records=await call(rest,'/lt6_documents?select=classification&order=classification','GET',undefined,ownerToken);
  assert.deepEqual(records.map(d=>d.classification),expectedOwner);
+ const citation=(await call(rest,'/lt6_documents?select=id&case_id=eq.'+cid+'&classification=eq.administrativo','GET',undefined,ownerToken))[0].id;
  const active=[];
+ let hearingEvidence;
  try{
   for(const profile of profiles){
    const token=await enterQaAccount(profile);
@@ -152,12 +154,44 @@ async function verifyRoleWorkflow(owner,ownerToken){
     completion_note:'Se verificó la constancia de prueba'},ownerToken);
   const closed=await call(rest,'/lt6_deadlines?select=reviewed_by,completed_by,completion_note&id=eq.'+deadline,'GET',undefined,auxToken);
   assert.deepEqual(closed,[{reviewed_by:owner,completed_by:owner,completion_note:'Se verificó la constancia de prueba'}]);
+  const hearingId=randomUUID(), originDay='2030-02-10', revisedDay='2030-02-11';
+  const initial={hearing_id:hearingId,case_id:cid,responsible_id:sec.id,citation_id:citation,
+    title:'Audiencia ficticia',starts_at:'2030-02-11T04:30:00Z',modality:'virtual',change_note:'Citación de prueba registrada'};
+  const versions=token=>call(rest,'/lt46_hearing_versions?hearing_id=eq.'+hearingId+'&order=revision.asc','GET',undefined,token);
+  const hearingAgenda=(day,token,mine=false)=>call(rest,'/rpc/lt46_list_hearing_agenda','POST',
+    {p_from:day,p_to:day,p_case:cid,p_mine:mine},token);
+  await call(rest,'/lt46_hearing_versions','POST',initial,ownerToken);
+  const [first]=await versions(ownerToken);
+  assert.equal(first.revision,1);
+  assert.equal(first.citation_id,citation);
+  assert.equal((await hearingAgenda(originDay,secToken,true))[0].hearing_id,hearingId);
+  assert.deepEqual(await hearingAgenda(revisedDay,secToken,true),[]);
+  assert.deepEqual(await hearingAgenda(originDay,active[2]),[]);
+  assert.deepEqual(await hearingAgenda(originDay,active[3]),[]);
+  const move={...initial,previous_id:first.id,starts_at:'2030-02-11T05:30:00Z',change_note:'Nueva citación ficticia'};
+  await call(rest,'/lt46_hearing_versions','POST',move,ownerToken);
+  assert.deepEqual(await hearingAgenda(originDay,secToken,true),[]);
+  const [second]=await hearingAgenda(revisedDay,secToken,true);
+  assert.equal(second.revision,2);
+  assert.equal(second.previous_id,first.id);
+  assert.equal(second.created_by,owner);
+  await assert.rejects(call(rest,'/lt46_hearing_versions','POST',move,ownerToken),/HTTP 500 40001/);
+  await call(rest,'/lt46_hearing_versions','POST',{...move,previous_id:second.id,status:'cancelada',
+    change_note:'Cancelación de la cita ficticia'},ownerToken);
+  assert.deepEqual(await hearingAgenda(revisedDay,secToken,true),[]);
+  const historyRows=await versions(secToken);
+  assert.deepEqual(historyRows.map(x=>[x.revision,x.status]),[[1,'programada'],[2,'programada'],[3,'cancelada']]);
+  hearingEvidence={id:hearingId,citation,history:historyRows.map(x=>[x.id,x.created_by,x.starts_at,x.status])};
+  console.log('Audiencias: nueva fecha según zona Bogotá, versión anterior conservada, reprogramación sin duplicar, cancelación y visibilidad por rol.');
+
   await call(rest,'/lt6_members?case_id=eq.'+cid+'&user_id=eq.'+aux.id,'DELETE',undefined,ownerToken);
   assert.deepEqual(await call(rest,'/lt6_cases?select=id','GET',undefined,auxToken),[]);
   assert.deepEqual(await call(rest,'/lt6_documents?select=id','GET',undefined,auxToken),[]);
   assert.deepEqual(await call(rest,'/lt6_deadlines?select=id','GET',undefined,auxToken),[]);
   assert.deepEqual(await call(rest,'/lt6_cases?select=id','GET',undefined,secToken),[{id:cid}]);
+  assert.deepEqual(await versions(auxToken),[]);
   console.log('Cinco cuentas con TOTP y dos firmas: visibilidad por rol y clasificación, descarga autorizada, notificación, término revisado y cerrado, tarea completada y retiro efectivo de asignación sin afectar a secretaría.');
+  return hearingEvidence;
  }finally{
   await Promise.all(active.map(token=>logout(token)));
  }
@@ -191,8 +225,8 @@ try{
  const bytes=await call(store,'/object/authenticated/777-legaltech-v06/'+path,'GET',undefined,verified.access_token);
  assert.deepEqual(bytes,file);
  assert.equal(createHash('sha256').update(bytes).digest('hex'),expected);
- await verifyRoleWorkflow(account.id,verified.access_token);
+ const hearing=await verifyRoleWorkflow(account.id,verified.access_token);
  await logout(verified.access_token);
- if(process.env.QA_FIXTURE)await writeFile(process.env.QA_FIXTURE,JSON.stringify({email,password,totpSecret:factor.totp.secret,doc,cid,path,expected,account:account.id}),{mode:0o600,flag:'wx'});
+ if(process.env.QA_FIXTURE)await writeFile(process.env.QA_FIXTURE,JSON.stringify({email,password,totpSecret:factor.totp.secret,doc,cid,path,expected,account:account.id,hearing}),{mode:0o600,flag:'wx'});
  console.log('Flujo real de servicios locales: dos accesos, TOTP, expediente visible tras registrar entrada, PDF privado enviado y descargado con SHA-256 íntegra.');
 }catch(e){console.error('Flujo de servicios locales no completado:',String(e.message??e).split('\n')[0]);process.exitCode=1;}

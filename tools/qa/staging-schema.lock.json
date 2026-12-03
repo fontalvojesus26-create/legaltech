@@ -43,5 +43,6 @@
   "20261105133940_legaltech_v043_document_classification_and_history.sql": "0b91eedf59372468c0c2b927589a79c879517dba896bc75a0060c9589e4f74a7",
   "20261105135720_legaltech_v044_clean_operational_scope.sql": "f1256ef307ba92ba8d73ab32dd59a0052fb57fb404661b47614035b43be29ea0",
   "20261105141756_legaltech_v045_retire_verified_legacy_fixture.sql": "549eebf406e0d503b866fba702b02628e70e530676de2b57d79d42566c9518df",
-  "20261119171155_legaltech_correct_archived_judgment_summary.sql": "614328497fe79a36de67d0176735cda3b58fc0cda2bf91bbb5f9d9758c9a18de"
+  "20261119171155_legaltech_correct_archived_judgment_summary.sql": "614328497fe79a36de67d0176735cda3b58fc0cda2bf91bbb5f9d9758c9a18de",
+  "20261203070000_legaltech_v046_hearing_calendar.sql": "794170492f9fb43282dea90846e34267759c025c50b5715eabe04a3a2c62260a"
 }
