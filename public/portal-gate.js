@@ -11,10 +11,15 @@ form.addEventListener('submit',async e=>{
   const doc=new DOMParser().parseFromString(data.body_html,'text/html');
   for(const script of doc.querySelectorAll('script'))script.remove();
   if(!doc.getElementById('login-form')||!doc.getElementById('workspace'))throw Error('No fue posible cargar la portada.');
+  const internalForm=doc.getElementById('login-form');
+  const internalSubmit=internalForm.querySelector('button[type=submit]');
+  if(!internalSubmit)throw Error('No fue posible cargar el formulario de acceso.');
+  internalSubmit.disabled=true;
+  internalForm.addEventListener('submit',event=>event.preventDefault(),{once:true});
   document.body.replaceChildren(...doc.body.childNodes);document.body.className='legaltech-ui';
   document.title='777 Legaltech · Mesa de trabajo';
   document.getElementById('email').value=data.email;
-  await import('/supabase-app.js');document.getElementById('email').focus();
+  await import('/supabase-app.js');internalSubmit.disabled=false;document.getElementById('email').focus();
  }catch(error){
   const live=document.getElementById('gate-notice');
   if(live){live.className='error';live.textContent=error.name==='TimeoutError'?'La conexión tardó demasiado. Intenta de nuevo.':error.message;}

@@ -77,9 +77,58 @@ with sync_playwright() as playwright:
         expect(page.locator('#count-cases')).to_have_text('1')
         enter = requests.index(('/rest/v1/rpc/lt21_enter_workspace', 200))
         assert any(path == '/rest/v1/lt6_cases' and status == 200 for path, status in requests[enter+1:])
+        page.locator('button[data-open=cases].text-button').click()
+        client_form = page.locator('#client-form')
+        case_form = page.locator('#case-form')
+        client_name = 'Cliente creado en portal QA'
+        case_name = 'Expediente creado en portal QA'
+        client_submit = client_form.locator('button[type=submit]')
+        case_submit = case_form.locator('button[type=submit]')
+
+        client_submit.click()
+        assert page.locator('#client-name').evaluate('(input) => input.validity.valueMissing')
+        page.fill('#client-name', '   ')
+        client_submit.click()
+        expect(page.locator('#notice')).to_have_text('Nombre demasiado corto')
+        page.fill('#client-name', client_name)
+        with page.expect_response(lambda resp: '/rest/v1/lt6_clients?' in resp.url
+                                  and resp.request.method == 'POST') as created_client:
+            client_submit.click()
+        assert created_client.value.status == 201
+        [client_row] = created_client.value.json()
+        assert client_row['display_name'] == client_name
+        expect(page.locator('#notice')).to_have_text('Cliente creado; tratamiento de datos pendiente.')
+        page.select_option('#case-client', label=client_name)
+        expect(page.locator('#case-client')).to_have_value(client_row['id'])
+
+        case_submit.click()
+        assert page.locator('#case-title').evaluate('(input) => input.validity.valueMissing')
+        page.fill('#case-title', '   ')
+        case_submit.click()
+        expect(page.locator('#notice')).to_have_text('Datos de expediente inválidos')
+        page.fill('#case-title', case_name)
+        page.select_option('#case-specialty', 'administrativo')
+        with page.expect_response(lambda resp: '/rest/v1/lt6_cases?' in resp.url
+                                  and resp.request.method == 'POST') as created_case:
+            case_submit.click()
+        assert created_case.value.status == 201
+        [case_row] = created_case.value.json()
+        assert case_row['title'] == case_name
+        expect(page.locator('#notice')).to_have_text('Expediente creado con acceso restringido.')
+        case_list = page.locator('#case-list')
+        expect(case_list).to_contain_text(f'{case_name} · administrativo')
+        with page.expect_response(lambda resp: '/rest/v1/lt6_cases?' in resp.url
+                                  and resp.request.method == 'GET') as reloaded:
+            page.locator('#workspace-refresh').click()
+        assert reloaded.value.status == 200
+        assert {case['id'] for case in reloaded.value.json()} == {fixture['cid'], case_row['id']}
+        expect(case_list).to_contain_text(case_row['id'])
+        evidence = Path(os.environ['QA_FIXTURE']).with_name('browser-created.json')
+        evidence.write_text(json.dumps({'clientId': client_row['id'], 'clientName': client_name,
+                                        'caseId': case_row['id'], 'caseTitle': case_name}), encoding='utf-8')
         page.locator('#logout').click()
         expect(page.locator('#gate-form')).to_be_visible()
         assert not errors and not prevented, (errors, prevented)
-        print('Navegador del portal con servicios reales locales: dos accesos, código TOTP, expediente asignado y cierre.')
+        print('Navegador del portal con servicios reales locales: dos accesos, código TOTP, expediente asignado, alta de cliente y expediente con validación de campos, y cierre.')
     finally:
         browser.close()

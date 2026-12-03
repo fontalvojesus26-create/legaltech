@@ -23,8 +23,8 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 | 13 | Acceso del auxiliar | V | S comprueba documentos administrativos y de trabajo y ejecución de la tarea asignada. |
 | 14 | Acceso de secretaría | V | S comprueba lectura administrativa y registro de notificación. |
 | 15 | Asignar y retirar acceso | V | S confirma que la sesión abierta pierde expediente, documentos y términos al retirar la asignación. |
-| 16 | Registrar cliente y exigir campos | P | T registra un cliente local; falta validar campos y mensajes en el portal conectado. |
-| 17 | Crear expediente vinculado | P | S comprueba un expediente con cliente y titular; la creación se prepara como dato de ensayo. Falta alta completa desde el portal conectado. |
+| 16 | Registrar cliente y exigir campos | V | B comprueba el campo obligatorio, rechaza nombres en blanco y registra un cliente con tratamiento de datos pendiente; S verifica su recuperación. |
+| 17 | Crear expediente vinculado | V | B abre el expediente desde el portal con el cliente recién creado, exige asunto y lo lista tras actualizar; S confirma vínculo, titular y especialidad tras restaurar. |
 | 18 | Manejar radicado incompleto o duplicado | P | Hay pruebas de validación de importaciones en T; falta confirmar el mensaje y la prevención en el recorrido conectado. |
 | 19 | Buscar y filtrar expedientes | P | S comprueba listado de asignados. Falta la búsqueda por radicado con varias respuestas en la interfaz. |
 | 20 | Editar ficha y volver a consultarla | P | T valida datos de ficha; falta guardar, salir y volver a abrir en el portal conectado. |
@@ -62,5 +62,5 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 ## Qué se verifica a continuación
 
 1. Actualizar esta matriz únicamente con evidencia reproducible. **P** no significa fallo, ni cuenta como verificación completa.
-2. Completar alta y trabajo conectado, agenda, reasignación y bitácora; después correr la aceptación guiada del equipo.
+2. Completar agenda, reasignación y bitácora en el portal conectado; después correr la aceptación guiada del equipo.
 3. Mantener separada la verificación del alojamiento, copias administradas y criterios comerciales. No trasladar ni cargar expedientes reales como sustituto de ninguna prueba.

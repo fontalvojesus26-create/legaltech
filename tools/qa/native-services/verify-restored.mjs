@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {dirname,join} from 'node:path';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 const {testTotp}=await import(pathToFileURL(process.env.QA_REPO+'/tools/qa/verify-native-restore.mjs').href);
@@ -27,7 +28,18 @@ try{
  const verified=await req(auth,'/factors/'+factor.id+'/verify','POST',{challenge_id:challenge.id,code:testTotp(f.totpSecret)},second.access_token);
  assert.deepEqual(await req(rest,'/lt6_cases?select=id','GET',undefined,verified.access_token),[]);
  await req(rest,'/rpc/lt21_enter_workspace','POST',{p_portal_event:opening.event_id},verified.access_token);
- assert.deepEqual(await req(rest,'/lt6_cases?select=id','GET',undefined,verified.access_token),[{id:f.cid}]);
+ const browserUsed=process.env.LEGALTECH_NATIVE_BROWSER==='1';
+ const browserCreated=browserUsed && JSON.parse(await readFile(join(dirname(process.env.QA_FIXTURE),'browser-created.json'),'utf8'));
+ const accessible=(await req(rest,'/lt6_cases?select=id','GET',undefined,verified.access_token)).map(row=>row.id).sort();
+ assert.deepEqual(accessible,(browserUsed?[f.cid,browserCreated.caseId]:[f.cid]).sort());
+ if(browserUsed){
+  const visible=await req(rest,'/lt6_cases?select=id,client_id,title,specialty,owner_id&id=eq.'+browserCreated.caseId,'GET',undefined,verified.access_token);
+  assert.deepEqual(visible,[{id:browserCreated.caseId,client_id:browserCreated.clientId,title:browserCreated.caseTitle,
+     specialty:'administrativo',owner_id:f.account}]);
+  const clients=await req(rest,'/lt6_clients?select=id,display_name,privacy_basis&id=eq.'+browserCreated.clientId,'GET',undefined,verified.access_token);
+  assert.deepEqual(clients,[{id:browserCreated.clientId,display_name:browserCreated.clientName,privacy_basis:'pendiente'}]);
+  console.log('Restauración real local: cliente y expediente dados de alta en el navegador conservan vinculación, titular y tratamiento pendiente.');
+ }
  const rows=await req(rest,'/lt6_documents?select=id,sha256,object_path&id=eq.'+f.doc,'GET',undefined,verified.access_token);
  assert.deepEqual(rows,[{id:f.doc,sha256:f.expected,object_path:f.path}]);
  const bytes=await req(storage,'/object/authenticated/777-legaltech-v06/'+f.path,'GET',undefined,verified.access_token);
