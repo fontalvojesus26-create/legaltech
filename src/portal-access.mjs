@@ -1,4 +1,5 @@
-const authorizedUrl='https://wwiyzwsgtwctuyxgjyjj.supabase.co';
+import {portalProjectRef,projectOrigin} from './portal-target.mjs';
+const authorizedUrl=projectOrigin(portalProjectRef);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 let portalAccess=null;
 export function getPortalAccess(){return portalAccess?{...portalAccess}:null;}
@@ -13,7 +14,7 @@ export function requirePortalAccess(userId=null){
  return p;
 }
 export function createPortalGate(config,fetchFn=fetch){
- if(config?.url!==authorizedUrl||!String(config.publishableKey||'').startsWith('sb_publishable_'))throw Error('Configuración del portal no válida');
+ if(config?.url!==authorizedUrl||(config.projectRef&&config.projectRef!==portalProjectRef)||!String(config.publishableKey||'').startsWith('sb_publishable_'))throw Error('Configuración del portal no válida');
  return {async open(email,password){
   if(typeof email!=='string'||!email.trim()||typeof password!=='string'||!password)throw Error('Ingresa tu correo y contraseña.');
   let token=null;

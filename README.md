@@ -11,6 +11,8 @@ npm run build:portal
 npm test
 ```
 
+`npm test` reconstruye el portal antes de ejecutar la suite. `dist/` es generado y se reemplaza en cada compilación; no guardes archivos manuales allí.
+
 `npm run start:portal` sirve el portal en `http://127.0.0.1:7777`. Para usar el modo local con SQLite, ejecuta `npm run migrate` y luego `npm start`.
 
 ## Configurar el portal conectado
@@ -22,3 +24,15 @@ Los expedientes, documentos judiciales y credenciales de servicio se administran
 - [Arquitectura](docs/ARQUITECTURA.md)
 - [Permisos](docs/PERMISOS.md)
 - [Portal en dos capas](docs/PORTAL_EN_DOS_CAPAS.md)
+
+## Compilar contra un entorno aislado
+
+Prepara un proyecto de Supabase distinto de producción, con datos ficticios y las dos capas de acceso verificadas. Guarda su configuración pública fuera del repositorio con `url`, `projectRef`, `publishableKey`, `portalGateRequired: true` y `productionReady: true`. Ese último campo habilita la conexión en la interfaz; no certifica que el entorno sea apto para producción.
+
+```sh
+LEGALTECH_STAGING_PROJECT_REF=<referencia-de-pruebas> \
+LEGALTECH_PUBLIC_CONFIG_FILE=<ruta-a-configuracion-publica> \
+npm run build:portal
+```
+
+El compilador exige que la URL y la referencia coincidan con el proyecto de pruebas y fija ese origen en las cabeceras y el cliente. Solo los campos públicos previstos se copian a `dist/`. Mantén el SQL generado en `build/` fuera del alojamiento estático. No apliques a un proyecto nuevo las migraciones históricas sin revisar primero sus dependencias de datos.

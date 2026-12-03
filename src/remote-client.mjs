@@ -5,17 +5,18 @@ import {requirePortalAccess}from './portal-access.mjs';
 import {inspectChatFile}from './case-chat.mjs';
 import {normalizeTermInput}from './term-calendar.mjs';
 import {ALERT_KINDS,ALERT_VIEWS,alertReference,alertDestination}from './alert-center.mjs';
+import {portalProjectRef} from './portal-target.mjs';
 const legalSelect='id,firm_id,kind,authority,title,identifier,docket,decision_date,topics,summary,official_url,locator,excerpt,revision,status,review_note,reviewed_by,reviewed_at,created_at,updated_at';
 // 777 LEGALTECH v0.7. Sin service_role en navegador. Exige segundo factor antes de consultas de negocio.
 const projectPattern = /^https:\/\/([a-z0-9]{20})\.supabase\.co$/;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const roles=['abogado','auxiliar','secretaria','marketing','cliente'];
 const validDate = v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v));
-export function verifyRemoteConfig(config,expectedRef='wwiyzwsgtwctuyxgjyjj'){
+export function verifyRemoteConfig(config,expectedRef=portalProjectRef){
  if(!config||typeof config!=='object')throw Error('Falta configuración remota');
  const url=String(config.url||'').replace(/\/$/,'');
  const match=projectPattern.exec(url);
- if(!match||match[1]!==expectedRef)throw Error('Supabase no coincide con el proyecto autorizado');
+ if(!match||match[1]!==expectedRef||(config.projectRef&&config.projectRef!==expectedRef))throw Error('Supabase no coincide con el proyecto autorizado');
  if(!String(config.publishableKey||'').startsWith('sb_publishable_'))throw Error('Se requiere clave publicable');
  return {url,publishableKey:config.publishableKey,ref:expectedRef};
 }
