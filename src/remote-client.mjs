@@ -435,7 +435,7 @@ export function createRemoteClient(rawConfig,fetchFn=fetch){
   async listCases(){let all=[];for(let offset=0;offset<10000;offset+=100){const page=await api('/rest/v1/lt6_cases?select=id,firm_id,title,specialty,status,owner_id,created_at&order=created_at.desc,id.asc&limit=100&offset='+offset);all.push(...page);if(page.length<100)return all;}throw Error('Hay más de 10000 expedientes; refine la consulta');},
   async listClients(){let all=[];for(let offset=0;offset<10000;offset+=100){const page=await api('/rest/v1/lt6_clients?select=id,display_name,privacy_basis,created_at&order=created_at.desc,id.asc&limit=100&offset='+offset);all.push(...page);if(page.length<100)return all;}throw Error('Hay más de 10000 clientes; refine la consulta');},
   async listStaff(){return api('/rest/v1/lt6_staff?select=user_id,display_name,role,active&active=eq.true');},
-  async listDeadlines(caseId){if(!uuidPattern.test(caseId))throw Error('Expediente inválido'); return api(`/rest/v1/lt6_deadlines?select=*&case_id=eq.${encode(caseId)}&order=due_on.asc`);},
+  async listDeadlines(caseId){if(!uuidPattern.test(caseId))throw Error('Expediente inválido'); return api(`/rest/v1/lt6_deadlines?select=*,notification:lt7_events(event_on,summary,evidence:lt6_documents(id,firm_id,case_id,title,object_path,sha256,size_bytes,mime_type)),accountable:lt6_staff!lt48_deadline_accountable_fk(display_name)&case_id=eq.${encode(caseId)}&order=due_on.asc`);},
   async listAllDeadlines(){return api('/rest/v1/lt6_deadlines?select=id,case_id,title,due_on,reviewed_at,completed_at,rule_reference&order=due_on.asc&limit=300');},
   async listDocuments(caseId){if(!uuidPattern.test(caseId))throw Error('Expediente inválido');let all=[];for(let offset=0;offset<10000;offset+=100){const rows=await api(`/rest/v1/lt6_documents?select=id,firm_id,case_id,title,classification,object_path,sha256,size_bytes,mime_type,created_at&case_id=eq.${encode(caseId)}&order=created_at.asc,id.asc&limit=100&offset=${offset}`);all.push(...rows);if(rows.length<100)return all;}throw Error('Demasiados documentos');},
   async addClient({firmId,name,intakeLawyerId=null}) {
@@ -449,9 +449,11 @@ export function createRemoteClient(rawConfig,fetchFn=fetch){
    if(!['disciplinario','penal','penal_militar','administrativo','constitucional','seguridad_social','otro'].includes(specialty))throw Error('Especialidad inválida');
    return api('/rest/v1/lt6_cases?select=id,title',{method:'POST',headers:{Prefer:'return=representation'},body:{firm_id:firmId,client_id:clientId,title:title.trim(),specialty,owner_id:session.user.id}});
   },
-  async addDeadline({firmId,caseId,title,dueOn,ruleReference,triggerOn=null}) {
-   if(!uuidPattern.test(firmId)||!uuidPattern.test(caseId)||title.trim().length<2||ruleReference.trim().length<2||!/^\d{4}-\d{2}-\d{2}$/.test(dueOn)) throw Error('Término inválido');
-   return api('/rest/v1/lt6_deadlines?select=id,title,due_on',{method:'POST',headers:{Prefer:'return=representation'},body:{firm_id:firmId,case_id:caseId,title:title.trim(),due_on:dueOn,trigger_on:triggerOn,rule_reference:ruleReference.trim(),created_by:session.user.id}});
+  async addDeadline({firmId,caseId,title,dueOn,ruleReference,triggerOn=null,notificationId=null}) {
+   if(!uuidPattern.test(firmId)||!uuidPattern.test(caseId)||title.trim().length<2||ruleReference.trim().length<2||!validDate(dueOn)) throw Error('Término inválido');
+   if(triggerOn!==null&&!validDate(triggerOn))throw Error('Fecha base inválida');
+   if(notificationId!==null&&(!uuidPattern.test(notificationId)||!triggerOn||dueOn<triggerOn))throw Error('Seleccione una notificación válida y revise la fecha base y el vencimiento');
+   return api('/rest/v1/lt6_deadlines?select=id,title,due_on',{method:'POST',headers:{Prefer:'return=representation'},body:{firm_id:firmId,case_id:caseId,title:title.trim(),due_on:dueOn,trigger_on:triggerOn,notification_id:notificationId,rule_reference:ruleReference.trim(),created_by:session.user.id}});
   },
   async reviewDeadline(id){
    if(!uuidPattern.test(id))throw Error('Término inválido');

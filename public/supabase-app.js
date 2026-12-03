@@ -87,10 +87,25 @@ async function renderGlobalDeadlineBoard(){
  }
  if(board.items.length===0)target.append(el('p','No hay términos visibles.','muted'));
 }
+let deadlineRequest=0;
 async function renderDeadlines(){
- const id=formValue('deadline-case');$('deadline-list').replaceChildren();if(!id)return;
- const deadlines=await state.client.listDeadlines(id);
+ const request=++deadlineRequest, id=formValue('deadline-case'), select=$('deadline-notification');
+ const selected=select.value;
+ $('deadline-list').replaceChildren();select.replaceChildren(option('','Sin notificación enlazada'));
+ select.disabled=true;$('deadline-origin').required=false;
+ if(!id)return;
+ const [deadlines,events]=await Promise.all([state.client.listDeadlines(id),state.client.listEvents(id)]);
+ if(request!==deadlineRequest)return;
+ for(const e of events)if(e.kind==='notificacion'&&e.classification==='administrativo'&&e.evidence){
+  select.append(option(e.id,`${e.event_on} · ${e.summary}`));
+ }
+ if([...select.options].some(x=>x.value===selected))select.value=selected;
+ select.disabled=false;$('deadline-origin').required=!!select.value;
  for(const d of deadlines){const item=el('div',`${d.due_on} — ${d.title}`,'item');item.append(el('p',d.rule_reference,'small muted'));
+  if(d.trigger_on)item.append(el('p',`Fecha base propuesta: ${d.trigger_on}`,'small'));
+  if(d.notification)item.append(el('p',`Notificación: ${d.notification.event_on} · ${d.notification.summary} · Soporte: ${d.notification.evidence?.title||'no disponible'}`,'small'));
+  if(d.notification?.evidence)item.append(supportDownload(d.notification.evidence));
+  if(d.accountable_lawyer_id)item.append(el('p',`Responsable: ${d.accountable?.display_name||'abogado titular registrado'}`,'small'));
   item.append(el('p',d.reviewed_at?'Revisado por abogado':'Pendiente de revisión','small'));
   if(d.reviewed_at&&!d.completed_at && state.staff.role==='abogado'){const note=el('input');note.placeholder='Constancia de cumplimiento (mínimo 5 caracteres)';const b=el('button','Cerrar término');b.addEventListener('click',()=>safe(async()=>{await state.client.closeDeadline({id:d.id,note:note.value});await Promise.all([renderDeadlines(),renderGlobalDeadlineBoard()]);}));item.append(note,b);}
   if(!d.reviewed_at&&state.staff.role==='abogado'){const b=el('button','Registrar revisión');b.addEventListener('click',async()=>safe(async()=>{await state.client.reviewDeadline(d.id);await Promise.all([renderDeadlines(),renderGlobalDeadlineBoard()]);}));item.append(b);}
@@ -125,18 +140,19 @@ async function renderEvents(){
  if(request!==eventRequest)return;
  for(const e of events){
   const item=el('div',`${e.event_on} · ${e.kind} · ${e.summary}`,'item');item.append(el('div',`${e.classification} · ${e.id}`,'small muted'));
-  if(e.evidence){
-   const d=e.evidence, b=el('button','Descargar soporte');b.className='secondary';
-   b.addEventListener('click',()=>safe(async()=>{
-    const result=await state.client.downloadDocument(d);const url=URL.createObjectURL(result.blob);
-    const anchor=document.createElement('a');anchor.href=url;anchor.download=d.object_path.split('/').pop();anchor.click();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);notice('Integridad SHA-256 verificada antes de descargar.');
-   }));
-   item.append(el('div',d.title,'small'),b);
-  }
+  if(e.evidence)item.append(el('div',e.evidence.title,'small'),supportDownload(e.evidence));
   $('event-list').append(item);
  }
  if(!events.length)$('event-list').append(el('p','Sin actuaciones visibles','muted'));
+}
+function supportDownload(d){
+ const b=el('button','Descargar soporte');b.className='secondary';
+ b.addEventListener('click',()=>safe(async()=>{
+  const result=await state.client.downloadDocument(d);const url=URL.createObjectURL(result.blob);
+  const anchor=document.createElement('a');anchor.href=url;anchor.download=d.object_path.split('/').pop();anchor.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);notice('Integridad SHA-256 verificada antes de descargar.');
+ }));
+ return b;
 }
 async function renderMembers(){
  $('member-list').replaceChildren();if(state.staff?.role!=='abogado')return;
@@ -184,8 +200,9 @@ $('portal-lock').addEventListener('click',()=>safe(async()=>{chat.reset();alertC
 $('workspace-refresh').addEventListener('click',()=>safe(async()=>{if(!['abogado','auxiliar','secretaria'].includes(state.staff?.role))return;const button=$('workspace-refresh');button.disabled=true;try{await refresh();notice('Datos actualizados desde Supabase.');}finally{button.disabled=false;}}));
 $('client-form').addEventListener('submit',e=>{e.preventDefault();safe(async()=>{await state.client.addClient({firmId:state.staff.firm_id,name:formValue('client-name'),intakeLawyerId:formValue('client-lawyer')||null});$('client-name').value='';await refresh();notice('Cliente creado; tratamiento de datos pendiente.');});});
 $('case-form').addEventListener('submit',e=>{e.preventDefault();safe(async()=>{await state.client.addCase({firmId:state.staff.firm_id,clientId:formValue('case-client'),title:formValue('case-title'),specialty:formValue('case-specialty')});$('case-title').value='';await refresh();notice('Expediente creado con acceso restringido.');});});
-$('deadline-form').addEventListener('submit',e=>{e.preventDefault();safe(async()=>{await state.client.addDeadline({firmId:state.staff.firm_id,caseId:formValue('deadline-case'),title:formValue('deadline-title'),dueOn:formValue('deadline-due'),ruleReference:formValue('deadline-rule')});await Promise.all([renderDeadlines(),renderGlobalDeadlineBoard()]);notice('Término registrado SIN validación jurídica.');});});
-$('deadline-case').addEventListener('change',()=>safe(renderDeadlines));$('document-case').addEventListener('change',()=>safe(renderDocuments));
+$('deadline-form').addEventListener('submit',e=>{e.preventDefault();safe(async()=>{await state.client.addDeadline({firmId:state.staff.firm_id,caseId:formValue('deadline-case'),title:formValue('deadline-title'),dueOn:formValue('deadline-due'),ruleReference:formValue('deadline-rule'),triggerOn:formValue('deadline-origin')||null,notificationId:formValue('deadline-notification')||null});$('deadline-notification').value='';$('deadline-origin').value='';await Promise.all([renderDeadlines(),renderGlobalDeadlineBoard()]);notice('Término registrado SIN validación jurídica.');});});
+$('deadline-case').addEventListener('change',()=>{$('deadline-origin').value='';safe(renderDeadlines);});
+$('deadline-notification').addEventListener('change',()=>{$('deadline-origin').required=!!formValue('deadline-notification');});$('document-case').addEventListener('change',()=>safe(renderDocuments));
 $('event-case').addEventListener('change',()=>safe(renderEvents));$('event-class').addEventListener('change',()=>safe(renderEventOptions));$('member-case').addEventListener('change',()=>safe(renderMembers));
 $('event-form').addEventListener('submit',e=>{e.preventDefault();safe(async()=>{await state.client.addEvent({firmId:state.staff.firm_id,caseId:formValue('event-case'),eventOn:formValue('event-date'),kind:formValue('event-kind'),summary:formValue('event-summary'),classification:formValue('event-class'),evidenceId:formValue('event-evidence')||null});$('event-summary').value='';await renderEvents();notice('Actuación registrada, sujeta a revisión jurídica.');});});
 $('member-form').addEventListener('submit',e=>{e.preventDefault();safe(async()=>{await state.client.addMember({firmId:state.staff.firm_id,caseId:formValue('member-case'),userId:formValue('member-user'),reservedAccess:$('member-reserved').checked});await renderMembers();notice('Asignación registrada y sometida a RLS.');});});

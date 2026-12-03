@@ -57,6 +57,9 @@ try{
  const evidenceBytes=await req(storage,'/object/authenticated/777-legaltech-v06/'+event.evidence.object_path,'GET',undefined,verified.access_token);
  assert.equal(createHash('sha256').update(evidenceBytes).digest('hex'),f.expected);
  console.log('Restauración real local: cronología conserva el enlace privado al soporte y su SHA-256.');
+ const [deadline]=await req(rest,'/lt6_deadlines?select=notification_id,accountable_lawyer_id,trigger_on,completed_by&id=eq.'+f.deadline,'GET',undefined,verified.access_token);
+ assert.deepEqual(deadline,{notification_id:f.eventId,accountable_lawyer_id:f.account,trigger_on:'2030-02-06',completed_by:f.account});
+ console.log('Restauración real local: propuesta conserva la notificación, fecha base, responsable y constancia de quien cerró.');
  const rows=await req(rest,'/lt6_documents?select=id,sha256,object_path&id=eq.'+f.doc,'GET',undefined,verified.access_token);
  assert.deepEqual(rows,[{id:f.doc,sha256:f.expected,object_path:f.path}]);
  const bytes=await req(storage,'/object/authenticated/777-legaltech-v06/'+f.path,'GET',undefined,verified.access_token);
