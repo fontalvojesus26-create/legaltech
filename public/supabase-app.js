@@ -17,7 +17,7 @@ import {mountWorkspaceShell}from '/shell-ui.js';
 import {mountClientAccounts}from '/accounts-ui.js';
 import {requirePortalAccess}from '/portal-access.mjs';
 import {canOpenWorkspaceView} from '/workspace-access.mjs';
-import {mountAgenda} from '/agenda-ui.js';
+import {mountAgenda,mountHearings} from '/agenda-ui.js';
 import {mountTasks} from '/task-ui.js';
 import {mountImportedProcesses} from '/import-ui.js';
 import {mountLegalLibrary} from '/legal-ui.js';
@@ -47,6 +47,7 @@ const assistant=mountCaseAssistant({getContext:()=>state,notice,
  onOpenTasks:id=>{openView('tasks',true);tasks.openTask(id);},
  onOpenEvents:id=>{openView('events');$('event-case').value=id;safe(renderEvents);},
  onOpenTerms:id=>{openView('terms');$('deadline-case').value=id;safe(renderDeadlines);}});
+const hearings=mountHearings({getContext:()=>state,notice});
 const agenda=mountAgenda({getContext:()=>state,notice,onOpenTask:id=>{openView('tasks',true);tasks.openTask(id);},onOpenDeadline:id=>{openView('terms');$('deadline-case').value=id;safe(renderDeadlines);}});
 const tasks=mountTasks({getContext:()=>state,notice});
 const imported=mountImportedProcesses({getContext:()=>state,notice});
@@ -153,7 +154,7 @@ $('login-form').addEventListener('submit',e=>{e.preventDefault();safe(async()=>{
 });});
 $('mfa-form').addEventListener('submit',e=>{e.preventDefault();safe(async()=>{const staff=await state.client.verifyMfa(formValue('mfa-code'));await enterWorkspace(staff);});});
 $('mfa-cancel').addEventListener('click',()=>safe(async()=>{await state.client?.signOut();state.client=null;state.staff=null;$('mfa').hidden=true;$('mfa-qr').hidden=true;$('mfa-qr').removeAttribute('src');$('mfa-secret').textContent='';$('login').hidden=false;notice('Inicio de sesión cancelado.');}));
-$('logout').addEventListener('click',()=>safe(async()=>{chat.reset();alertCenter.reset();timeTracking.reset();officeWorkspace.reset();teamAccess.reset();quality.reset();operations.reset();reviewQueue.reset();termCalculator.reset();accounts.reset();links.reset();shell.reset();await state.client?.signOut();state.client=null;state.staff=null;state.access=null;state.cases=[];state.clients=[];state.staffList=[];accessReport.reset();marketing.reset();assistant.reset();writer.reset();library.reset();imported.reset();tasks.reset();agenda.reset();documentFlow.reset();$('workspace').hidden=true;location.reload();}));
+$('logout').addEventListener('click',()=>safe(async()=>{chat.reset();alertCenter.reset();timeTracking.reset();officeWorkspace.reset();teamAccess.reset();quality.reset();operations.reset();reviewQueue.reset();termCalculator.reset();accounts.reset();links.reset();shell.reset();await state.client?.signOut();state.client=null;state.staff=null;state.access=null;state.cases=[];state.clients=[];state.staffList=[];accessReport.reset();marketing.reset();assistant.reset();writer.reset();library.reset();imported.reset();tasks.reset();agenda.reset();hearings.reset();documentFlow.reset();$('workspace').hidden=true;location.reload();}));
 $('portal-lock').addEventListener('click',()=>safe(async()=>{chat.reset();alertCenter.reset();timeTracking.reset();officeWorkspace.reset();teamAccess.reset();quality.reset();operations.reset();reviewQueue.reset();termCalculator.reset();accounts.reset();links.reset();shell.reset();accessReport.reset();await state.client?.signOut();location.reload();}));
 $('workspace-refresh').addEventListener('click',()=>safe(async()=>{if(!['abogado','auxiliar','secretaria'].includes(state.staff?.role))return;const button=$('workspace-refresh');button.disabled=true;try{await refresh();notice('Datos actualizados desde Supabase.');}finally{button.disabled=false;}}));
 $('client-form').addEventListener('submit',e=>{e.preventDefault();safe(async()=>{await state.client.addClient({firmId:state.staff.firm_id,name:formValue('client-name'),intakeLawyerId:formValue('client-lawyer')||null});$('client-name').value='';await refresh();notice('Cliente creado; tratamiento de datos pendiente.');});});
@@ -186,7 +187,7 @@ function openView(view,skipLoad=false){
  if(view==='assistant')assistant.open();
  if(!skipLoad&&view==='writing')writer.open();
  if(!skipLoad&&view==='document-flow'&&state.staff)documentFlow.open();
- if(view==='agenda'&&state.staff)agenda.open();
+ if(view==='agenda'&&state.staff){agenda.open();hearings.open();}
  if(!skipLoad&&view==='tasks'&&state.staff)tasks.open();
  if(!skipLoad&&view==='import'&&state.staff)imported.open();
  if(view==='library'&&state.staff)library.open();

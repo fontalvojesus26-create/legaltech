@@ -4,7 +4,7 @@ El portal conectado puede registrar una actuación de tipo «audiencia» con fec
 
 ## Avance en la rama de pruebas
 
-La base de datos conserva versiones de alta, cambio y cancelación. En el ensayo con servicios oficiales aislados se comprobó el cambio de día según hora de Bogotá, el conflicto de una edición desactualizada, la agenda sin duplicados, la visibilidad por perfil y la recuperación del historial con el vínculo a la citación. Para el piloto solo se admiten citaciones de clasificación administrativa en el mismo expediente. La interfaz conectada y la validación del equipo siguen pendientes.
+La base de datos conserva versiones de alta, cambio y cancelación. En el ensayo con servicios oficiales aislados se comprobó el cambio de día según hora de Bogotá, el conflicto de una edición desactualizada, la agenda sin duplicados, la visibilidad por perfil y la recuperación del historial con el vínculo a la citación. Para el piloto solo se admiten citaciones de clasificación administrativa en el mismo expediente. En Chromium conectado al entorno aislado se verificó el alta desde el portal, la descarga íntegra de la citación, la presentación de la hora de Bogotá, el cambio de mes sin duplicados, la cancelación y la reapertura del historial. Sigue pendiente la validación en los equipos del despacho y en un entorno alojado separado.
 
 ## Criterio de aceptación
 

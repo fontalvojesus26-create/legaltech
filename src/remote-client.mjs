@@ -623,6 +623,38 @@ export function createRemoteClient(rawConfig,fetchFn=fetch){
    const params=new URLSearchParams({select:'id,case_id,source_id,source_revision,citation_snapshot,created_at,source:lt10_sources(id,status,revision)',case_id:'eq.'+caseId,order:'created_at.desc',limit:'100'});
    return api('/rest/v1/lt10_case_citations?'+params);
   },
+  async listHearings({from,to,caseId=null,mine=false,page=0}={}){
+   if(!isIsoDay(from)||!isIsoDay(to)||from>to||caseId!==null&&!uuidPattern.test(caseId)||typeof mine!=='boolean'||!Number.isInteger(page)||page<0||page>10000)throw Error('Filtro de audiencias inválido');
+   return api('/rest/v1/rpc/lt46_list_hearing_agenda',{method:'POST',body:{p_from:from,p_to:to,p_case:caseId,p_mine:mine,p_page:page}});
+  },
+  async listRecentHearingVersions(caseId){
+   if(!uuidPattern.test(caseId))throw Error('Seleccione un expediente');
+   return api('/rest/v1/lt46_hearing_versions?case_id=eq.'+encode(caseId)+'&order=created_at.desc,revision.desc,id.asc&limit=101');
+  },
+  async listHearingHistory(hearingId){
+   if(!uuidPattern.test(hearingId))throw Error('Audiencia inválida');
+   const all=[];
+   for(let offset=0;offset<10000;offset+=100){
+    const rows=await api('/rest/v1/lt46_hearing_versions?hearing_id=eq.'+encode(hearingId)+'&order=revision.asc&limit=100&offset='+offset);
+    all.push(...rows);if(rows.length<100)return all;
+   }
+   throw Error('El historial tiene demasiadas revisiones para esta vista');
+  },
+  async saveHearing({hearingId=null,previousId=null,caseId,responsibleId,citationId,title,startsAt,modality,note,status='programada'}={}){
+   const ids=[caseId,responsibleId,citationId,...[hearingId,previousId].filter(x=>x!==null)];
+   if(!ids.every(x=>uuidPattern.test(x))||Boolean(hearingId)!==Boolean(previousId)||status==='cancelada'&&!previousId||
+      typeof title!=='string'||title.trim().length<3||title.trim().length>200||
+      typeof note!=='string'||note.trim().length<5||note.trim().length>1000||
+      !['virtual','presencial','mixta'].includes(modality)||!['programada','cancelada'].includes(status)||
+      typeof startsAt!=='string'||!/^20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.000Z$/.test(startsAt)||
+      !isIsoDay(startsAt.slice(0,10))||!Number.isFinite(Date.parse(startsAt))||new Date(startsAt).toISOString()!==startsAt)
+    throw Error('Complete la audiencia y su constancia con datos válidos');
+   const body={case_id:caseId,responsible_id:responsibleId,citation_id:citationId,title:title.trim(),starts_at:startsAt,
+    modality,status,change_note:note.trim(),...(hearingId?{hearing_id:hearingId,previous_id:previousId}:{})};
+   const rows=await api('/rest/v1/lt46_hearing_versions',{method:'POST',headers:{Prefer:'return=representation'},body});
+   if(!rows[0])throw Error('No se pudo guardar la audiencia');
+   return rows[0];
+  },
   async getAgendaSummary({from,to,caseId=null,mine=true,kind=null}={}){
    if(!isIsoDay(from)||!isIsoDay(to)||from>to||caseId!==null&&!uuidPattern.test(caseId)||typeof mine!=='boolean'||kind!==null&&!['tarea','termino'].includes(kind))throw Error('Consulta de agenda inválida');
    return api('/rest/v1/rpc/lt15_agenda_summary',{method:'POST',body:{p_from:from,p_to:to,p_case:caseId,p_mine:mine,p_kind:kind}});
