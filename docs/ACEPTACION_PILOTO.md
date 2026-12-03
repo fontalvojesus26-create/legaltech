@@ -32,7 +32,7 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 | 22 | Rechazar formato y límite de tamaño | P | B rechaza archivos vacíos, incompatibles o superiores a 5 MiB antes de crear una carga. S verifica el rechazo de metadatos y que un objeto de tamaño incongruente quede inaccesible y no pueda enlazarse. Falta comprobar que el proveedor alojado rechace el exceso al recibirlo. |
 | 23 | Clasificar documentos | V | S guarda cuatro clasificaciones en expedientes ficticios. |
 | 24 | Ver y descargar según rol | V | S compara documentos visibles y descarga archivos permitidos para cada perfil asignado. |
-| 25 | Corregir clasificación y conservar historia | P | T prueba la operación de clasificación; falta verificar la historia real después de corregir en el portal. |
+| 25 | Corregir clasificación y conservar historia | V | B verifica el PDF e inscribe dos clasificaciones consecutivas con motivo y responsable. S confirma las dos versiones y la misma huella del PDF original tras restaurar; la clasificación no registra un cotejo jurídico. |
 | 26 | Registrar notificación y soporte | V | B: secretaría registra la notificación con un PDF del mismo expediente y clasificación, y descarga el soporte con SHA-256 coincidente. S rechaza documentos fuera del alcance o con la carga pendiente. |
 | 27 | Registrar audiencia y citación | V | B registra audiencia con hora, responsable y citación administrativa y comprueba la integridad de la descarga. |
 | 28 | Mostrar hora de Colombia | P | B presenta ambas fechas en hora de Bogotá, incluso al cambiar de mes. Falta repetir en los equipos de aceptación. |

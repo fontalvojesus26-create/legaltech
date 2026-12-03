@@ -57,6 +57,15 @@ try{
   const removed=await req(rest,'/lt6_members?select=user_id&case_id=eq.'+f.cid+'&user_id=eq.'+f.assistant.id,'GET',undefined,verified.access_token);
   assert.deepEqual(removed,[]);
   console.log('Restauración real local: el historial del relevo conserva autores sin restaurar el acceso retirado.');
+  const classification=await req(rest,'/rpc/lt43_document_classification','POST',{p_action:'get',p_data:{document_id:f.imported.id}},verified.access_token);
+  assert.deepEqual(classification.versions.map(v=>[v.revision,v.before_kind,v.document_kind,v.expected_sha256,v.actor_name]),[
+   [2,'auto','notificacion',f.imported.sha,'Abogado QA'],[1,'candidato','auto',f.imported.sha,'Abogado QA'],
+  ]);
+  const classifiedFile=await req(storage,'/object/authenticated/777-legaltech-sentencias/'+f.imported.path,'GET',undefined,verified.access_token);
+  assert.equal(createHash('sha256').update(classifiedFile).digest('hex'),f.imported.sha);
+  const [reviewState]=await req(rest,'/lt11_judgments?select=review_status&id=eq.'+f.imported.id,'GET',undefined,verified.access_token);
+  assert.equal(reviewState.review_status,'pendiente_revision');
+  console.log('Restauración real local: clasificación versionada conserva el PDF original y no acredita un cotejo jurídico.');
   const changes=await req(rest,'/rpc/lt36_team_access','POST',{p_action:'history'},verified.access_token);
   assert.deepEqual(changes.map(x=>[x.active,x.actor_email,x.target_email,x.note]),[
    [true,f.email,f.staff.email,'Reactivación de cuenta ficticia para auditoría'],

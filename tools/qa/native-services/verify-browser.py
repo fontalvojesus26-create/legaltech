@@ -456,6 +456,38 @@ with sync_playwright() as playwright:
         expect(page.locator('#quality-source')).to_contain_text('Nombre sin modificar del informe QA')
         fits_viewport('ficha de expediente')
         print('Ficha conectada: alta y rectificación, reapertura, cuantía exacta, fuente original y dos versiones conservadas.')
+        open_view('review-queue')
+        pdf_card = page.locator('#review-queue-list article.operation-case').filter(has_text='Documento sintético para clasificar QA')
+        expect(pdf_card).to_have_count(1)
+        pdf_panel = pdf_card.locator('details').filter(has=page.get_by_text('Clasificación, correspondencia e historial', exact=True))
+        pdf_id = fixture['imported']['id']
+        for document_kind, matches_source, note in (
+                ('auto', 'pendiente_cotejo', 'Primera clasificación de ensayo QA'),
+                ('notificacion', 'radicado_coincide', 'Corrección de clasificación de ensayo QA')):
+            pdf_panel.get_by_text('Clasificación, correspondencia e historial', exact=True).click()
+            save_class = pdf_panel.get_by_role('button', name='Guardar clasificación')
+            expect(save_class).to_be_disabled()
+            with page.expect_download() as original:
+                pdf_panel.get_by_role('button', name='Descargar y verificar PDF').click()
+            assert hashlib.sha256(original.value.path().read_bytes()).hexdigest() == fixture['imported']['sha']
+            expect(save_class).to_be_enabled()
+            page.select_option('#classification-kind-'+pdf_id, document_kind)
+            page.select_option('#classification-match-'+pdf_id, matches_source)
+            page.fill('#classification-locator-'+pdf_id, 'PDF ficticio, página 1')
+            page.fill('#classification-note-'+pdf_id, note)
+            page.locator('#classification-confirm-'+pdf_id).check()
+            save_class.click()
+            expect(page.locator('#notice')).to_contain_text('Clasificación guardada')
+            expect(pdf_card.locator('.operation-heading .quality-tag')).to_have_text(
+                'Auto' if document_kind == 'auto' else 'Notificación')
+        pdf_panel.get_by_text('Clasificación, correspondencia e historial', exact=True).click()
+        revisions = pdf_panel.locator('article')
+        expect(revisions).to_have_count(2)
+        expect(revisions.nth(0)).to_contain_text('Auto → Notificación')
+        expect(revisions.nth(1)).to_contain_text('Por clasificar → Auto')
+        expect(pdf_panel).to_contain_text(fixture['imported']['sha'])
+        expect(page.locator('#review-queue-with_review')).to_have_text('0')
+        print('Clasificación conectada: original verificado, dos versiones con autor y SHA-256, sin registrar cotejo jurídico.')
         open_view('access')
         access_panel = page.locator('#access-report')
         expect(access_panel).to_be_visible()

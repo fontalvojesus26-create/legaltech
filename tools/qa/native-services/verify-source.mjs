@@ -359,6 +359,26 @@ try{
  INSERT INTO public.lt6_deadlines(firm_id,case_id,title,due_on,rule_reference,created_by,reviewed_by,reviewed_at,completed_by,completed_at,completion_note)
   SELECT '${firm}','${secondImportedCase}','Término histórico QA '||i,'2010-01-01'::date+i,'Simulación sin efecto jurídico',
    '${account.id}','${account.id}',now(),'${account.id}',now(),'Cierre del antecedente ficticio' FROM generate_series(1,305)i;`);
- if(process.env.QA_FIXTURE)await writeFile(process.env.QA_FIXTURE,JSON.stringify({email,password,totpSecret:factor.totp.secret,doc,cid,path,expected,account:account.id,hearing,eventId,deadline,staff,assistant,docket,secondImportedCase}),{mode:0o600,flag:'wx'});
+ // Structurally valid one-page PDF, generated here; no judicial source is fetched.
+ const importedId=randomUUID(),importedPath=[firm,cid,importedId,'qa-clasificacion.pdf'].join('/');
+ const stream='0 0 m 100 100 l S';
+ const parts=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+  '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Contents 4 0 R >>',
+  '<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream'];
+ let pdf='%PDF-1.4\n';const offsets=[];
+ for(const [index,part] of parts.entries()){
+  offsets.push(pdf.length);pdf+=(index+1)+' 0 obj\n'+part+'\nendobj\n';
+ }
+ const xref=pdf.length;
+ pdf+='xref\n0 5\n0000000000 65535 f \n'+offsets.map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+
+  'trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';
+ const imported=Buffer.from(pdf,'ascii'),importedSha=createHash('sha256').update(imported).digest('hex');
+ seed(`INSERT INTO public.lt11_judgments(id,firm_id,case_id,batch_id,title,document_kind,match_status,source_url,source_docket,source_document_id,source_court,object_path,sha256,size_bytes,page_count,storage_status,downloaded_at,created_by)
+  SELECT '${importedId}',r.firm_id,r.case_id,r.batch_id,'Documento sintético para clasificar QA','candidato','pendiente_cotejo',
+    'https://www.ramajudicial.gov.co/ensayo-ficticio-no-consultar','${docket}','qa-clasificacion','Despacho ficticio',
+    '${importedPath}','${importedSha}',${imported.length},1,'disponible',now(),'${account.id}'
+  FROM public.lt11_case_registry r WHERE r.case_id='${cid}';`);
+ await call(store,'/object/777-legaltech-sentencias/'+importedPath,'POST',imported,admin);
+ if(process.env.QA_FIXTURE)await writeFile(process.env.QA_FIXTURE,JSON.stringify({email,password,totpSecret:factor.totp.secret,doc,cid,path,expected,account:account.id,hearing,eventId,deadline,staff,assistant,docket,secondImportedCase,imported:{id:importedId,path:importedPath,sha:importedSha}}),{mode:0o600,flag:'wx'});
  console.log('Flujo real de servicios locales: dos accesos, TOTP, expediente visible tras registrar entrada, PDF privado enviado y descargado con SHA-256 íntegra.');
 }catch(e){console.error('Flujo de servicios locales no completado:',String(e.message??e).split('\n')[0]);process.exitCode=1;}
