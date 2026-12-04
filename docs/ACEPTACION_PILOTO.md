@@ -66,10 +66,10 @@ Corte: 4 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 - Desde el commit exacto, a 1280 px y después de empaquetar: segundo inicio de sesión con carga lenta, TOTP, flujos de expedientes y restauración con datos ficticios. La misma versión de código también pasó la comprobación local a 390 px.
 - Resultado de esta matriz: **42 V, 7 P, 1 N**. El acceso privado ya existe y el administrador ingresó desde el móvil. Siguen pendientes la ronda del equipo y la aprobación del piloto.
 
-## Estado del entorno alojado y candidato siguiente
+## Estado de la versión instalada en el entorno privado
 
-- En QA sigue instalada la versión basada en `2cf209d`. El enlace privado y el ingreso móvil del administrador no sustituyen una prueba de agenda, permisos y documentos en los equipos del despacho.
-- El candidato [`0b433bc`](https://github.com/fontalvojesus26-create/legaltech/commit/0b433bc1b9d7a16260a04f26c20118ccbb8889fb) pasó 239 pruebas automatizadas y un ensayo de escritorio con servicios oficiales locales. La versión privada está guardada, pero no instalada; falta la aprobación del cambio de portada en QA. No comparar su resultado local con el del sitio actual como si fueran la misma versión.
+- La primera versión alojada en QA se basó en `2cf209d`. El enlace privado y el ingreso móvil del administrador no sustituyen una prueba de agenda, permisos y documentos en los equipos del despacho.
+- El candidato [`0b433bc`](https://github.com/fontalvojesus26-create/legaltech/commit/0b433bc1b9d7a16260a04f26c20118ccbb8889fb) pasó 239 pruebas automatizadas y un ensayo de escritorio con servicios oficiales locales. Se instaló en QA el 4 de diciembre de 2026. Se verificó la versión publicada, la huella de la portada y el bloqueo de rutas sin sesión. Esto no acredita que el equipo haya ejecutado la ronda.
 - En la próxima ronda registrar la versión realmente instalada, el dispositivo y el resultado de cada caso. No activar las cuentas pendientes ni enviar correos hasta que el despacho indique que se puede continuar.
 
 ## Qué se verifica a continuación
