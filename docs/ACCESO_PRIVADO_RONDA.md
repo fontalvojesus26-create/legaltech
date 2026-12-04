@@ -30,3 +30,9 @@ La cuenta conectada de Vercel declara Hobby y no mostró un proyecto Legaltech. 
 | Usuario de prueba retirado | Repetir tras retirar el permiso y cerrar la sesión del proveedor | No puede entrar a una ruta directa ni reabrir el portal. |
 
 Registrar fecha de Bogotá, candidato, dominio, rutas, resultado y dispositivo. No guardar códigos de autenticación ni identificadores de sesión. Si falla la protección de una ruta, detener la distribución y deshabilitar la ruta afectada antes de repetir. No abrir invitaciones al equipo ni usar cuentas automatizadas para la ronda. Consultar [el acta del despacho](RONDA_ACEPTACION_EQUIPO.md#acta-de-la-ronda).
+
+## Conservación del acceso al reemplazar la portada
+
+La edición alojada usa un ajuste **solo de QA** para separar las activaciones de abogado y administrador. Los trabajos anteriores conservaron su alcance y el valor por defecto de las nuevas activaciones pasó a abogado. El permiso administrativo solo se crea si el alcance se eligió explícitamente. Se comprobó con una cuenta ficticia de abogado que la activación deja el rol de abogado, configura MFA y no crea permisos administrativos.
+
+La copia revisable de esa adaptación es [`tools/qa/scoped-staff-activation.sql`](../tools/qa/scoped-staff-activation.sql). No forma parte de las 52 migraciones de producto y **no se repite** al reemplazar los archivos estáticos o la portada interna. No se ejecuta en producción. Antes de un reemplazo, identificar la versión privada que sirve el portal, verificar su huella de portada interna y confirmar que las invitaciones administrativas y de abogados mantienen su alcance. Para revertir se conservan la versión alojada anterior y su SQL de portada correspondiente; no se restablecen ni se amplían cuentas.
