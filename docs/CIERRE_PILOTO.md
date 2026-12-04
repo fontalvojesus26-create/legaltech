@@ -1,10 +1,17 @@
 # Cierre del piloto: orden, evidencia y decisión
 
-Corte: 3 de diciembre de 2026. **Decisión actual: no lanzar.** El código probado en local está listo para pasar a una ronda aislada con expedientes ficticios, no para uso real. Esta hoja no reemplaza el acta firmada del despacho ni certifica los resultados en un proveedor alojado.
+Corte: 3 de diciembre de 2026, hora de Bogotá. **Decisión actual: no lanzar.** La base aislada ya está preparada y tiene resultados técnicos con datos ficticios. El portal no está publicado y el despacho aún no ha ejecutado ni firmado la ronda. La [matriz de aceptación](ACEPTACION_PILOTO.md) sigue en 41 verificados, 8 parciales y 1 pendiente.
+
+## Evidencia técnica en el entorno alojado
+
+- Entorno: **777 Legaltech QA**, región `us-east-2`. Versión del portal registrada en la base privada: **0.45.0**, del commit `2cf209df371dba7d54cc7f85daf5f807604286a1`. La huella SHA-256 del HTML coincidió con el paquete: `1fd077825cfa8c9bfcbcd6f495f417aca4f476790614bda204c692d890d65f3a`.
+- Se comprobó el historial de 52 cambios, cuatro depósitos privados y registro público deshabilitado. Cinco usuarios ficticios, dos firmas y dos expedientes comprobaron el doble acceso, el aislamiento entre firmas y las vistas por clasificación.
+- Los cinco archivos ficticios se descargaron íntegros en los perfiles autorizados. Al retirar al auxiliar, su sesión abierta perdió el expediente y los anexos; secretaría conservó el acceso administrativo. Esto no reemplaza la prueba en los equipos del despacho.
+- **Paso 22 todavía parcial.** El depósito de expedientes declara un máximo de 5 MiB (5.242.880 bytes) y una lista de formatos permitidos. La configuración no demuestra por sí sola el rechazo al recibir el archivo. El intento de repetir la prueba terminó antes de cargar: la cuenta ficticia ya tenía un autenticador registrado y el proveedor rechazó el nuevo registro. No se relajó ese control ni se enviaron archivos.
 
 | Orden | Paso(s) de la matriz | Qué falta y quién lo hace | Evidencia de cierre |
 |---|---|---|---|
-| 1. Preparar entorno | Condición previa | Confirmar un proyecto nuevo en Supabase, distinto del original, y un acceso privado de prueba. El operador técnico configura solo datos ficticios y comprueba que se reconoce inequívocamente el destino. | Referencia y región del entorno de pruebas, commit, huella, y constancia de que no apunta a producción. No se anotan claves. |
+| 1. Preparar entorno | Condición previa | Proyecto de Supabase aislado confirmado. Falta habilitar y comprobar un acceso web privado de prueba para los dispositivos del despacho. | Referencia y región del entorno de pruebas, commit, huella, y constancia de que no apunta a producción. No se anotan claves. |
 | 2. Verificar proveedor | 22, 46 | El operador comprueba el rechazo en recepción de un archivo superior al límite. Si se guarda pese al límite, conserva evidencia sintética, comprueba que el objeto inválido no es visible ni enlazable, lo retira con el procedimiento seguro del entorno aislado y deja el defecto abierto. | Resultado del proveedor, control de metadatos y descarga, y constancia del destino aislado y de la limpieza. |
 | 3. Organizar ronda | 5, 28, 44 | El despacho designa responsable operativo y jurídico; los participantes usan cuentas de prueba propias. Repetir en su escritorio habitual y en al menos un teléfono del equipo. | Dispositivo/aplicación y versión, hora de Bogotá, rol, resultados y evidencias que no exponen datos privados ni códigos. |
 | 4. Cotejar términos | 32 | El responsable jurídico fija primero el resultado manual de los casos ficticios y verifica fundamento, notificación y eventual cierre. Los [cuatro controles preparados](COTEJO_TERMINOS_PILOTO.md) no sustituyen su aceptación. | Matriz firmada o aprobada en el acta, discrepancias y repetición. No se valida ningún plazo real por extrapolación. |
@@ -21,7 +28,11 @@ bash tools/qa/prepare-hosted-pilot.sh <commit-completo> <proyecto-aislado> <conf
 
 El comando rechaza el proyecto original, discrepancias de URL y referencia, claves privadas o campos extra. Genera en `build/hosted-pilot/` una entrega con huellas verificables. La carpeta `publico/` contiene la portada y el cliente; `privado/` contiene el borrador adaptado del esquema y el SQL que registra la portada interna. **No subir `privado/` al alojamiento web.** Se mantiene doble acceso y no se habilita el portal de clientes.
 
-Antes de usar los archivos, el operador comprueba de nuevo que la base está vacía, el destino es el aprobado y no hay integraciones externas ni expedientes reales. `sha256sum -c SHA256SUMS` verifica la entrega. La preparación es local: ni aplica SQL ni publica el portal.
+Antes de la primera instalación la base debe estar vacía. En una reanudación no se reinicializa: el operador coteja el historial, el destino aprobado y la presencia exclusiva de datos ficticios, sin integraciones externas habilitadas. `sha256sum -c SHA256SUMS` verifica la entrega. La preparación es local: ni aplica SQL ni publica el portal.
+
+## Acceso privado para la ronda
+
+Servir únicamente `publico/` detrás de un control de acceso en el alojamiento, además de las dos capas de la aplicación. Antes de distribuir el enlace, comprobar en un navegador sin sesión que la portada y cualquier URL directa del portal quedan detrás del control; luego comprobar el acceso previsto en un escritorio y un teléfono. No usar la mera falta de un enlace público como protección. No enviar invitaciones ni compartir cuentas de pruebas automatizadas. Entregar las cuentas a los participantes solo cuando el acceso privado y su audiencia estén confirmados.
 
 ## No avanzar ante un bloqueo
 
