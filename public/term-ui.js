@@ -35,7 +35,7 @@ export function mountTermCalculator({getContext,notice,onApproved}){
   for(const c of rows){const option=node('option',c.title);option.value=c.id;$('tc-case').append(option);}
   if(rows.some(c=>c.id===preferred))$('tc-case').value=preferred;
  }
- const noticeEffects={suspension_con_excepciones:'Suspensión con excepciones',cierre_fisico_sin_suspension:'Cierre físico sin suspensión',terminacion_de_suspension:'Terminación de la suspensión'};
+ const noticeEffects={suspension_con_excepciones:'Suspensión con excepciones',cierre_fisico_sin_suspension:'Cierre físico sin suspensión',cierre_con_exclusion_de_terminos:'Cierre con exclusión del día de los términos',terminacion_de_suspension:'Terminación de la suspensión'};
  const noticesPanel=$('tc-notices-panel'),noticesForm=$('tc-notices-form'),noticesBox=$('tc-notices-result');
  function clearNotices(){noticesForm?.reset();noticesBox?.replaceChildren();}
  // Older registered shells intentionally have no notices markup; the calculator still mounts.

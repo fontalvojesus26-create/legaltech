@@ -32,6 +32,52 @@ test('el aviso nacional conserva excepciones y no modifica términos ni asume co
  assert.equal(consult({from:'2026-11-18',to:'2026-11-18'}).notices.length,0);
  assert.equal(consult({from:'2026-11-18',to:'2026-11-18'}).requiresLegalReview,true);
 });
+test('Montería: el traslado se informa solo para la fecha y código exactos del despacho',()=>{
+ const cases=[
+  ['230013333012','2026-11-13','2026-11-18'],
+  ['230013333011','2026-11-18','2026-11-13']
+ ];
+ for(const [officeCode,day,otherDay] of cases){
+  const query=(code,from)=>consult({officeCode:code,from,to:from});
+  const {notices,coverage,requiresLegalReview,due_on}=query(officeCode,day);
+  const local=notices.filter(n=>n.act==='CSJCOA26-101');
+  assert.deepEqual(local.map(n=>[n.scope,n.court,n.from,n.to]),[['despacho',officeCode,day,day]]);
+  assert.match(local[0].source,/^https:\/\/publicacionesprocesales\.ramajudicial\.gov\.co\//);
+  assert.equal(local[0].effect,'cierre_con_exclusion_de_terminos');
+  assert.equal(coverage,'parcial');
+  assert.equal(requiresLegalReview,true);
+  assert.equal(due_on,undefined);
+  for(const [code,from] of [[officeCode,otherDay],['230013333010',day],[null,day]]){
+   const result=query(code,from);
+   assert.ok(!result.notices.some(n=>n.act==='CSJCOA26-101'));
+   assert.equal(result.coverage,'parcial');
+   assert.equal(result.requiresLegalReview,true);
+   assert.equal(result.due_on,undefined);
+  }
+ }
+});
+
+test('Montería: la coincidencia nacional no duplica el aviso local ni cambia el vencimiento',()=>{
+ const j12='230013333012', j11='230013333011';
+ const consultDay=(officeCode,from)=>consult({officeCode,from,to:from});
+ const overlap=consultDay(j12,'2026-11-13');
+ assert.deepEqual(overlap.notices.map(n=>[n.act,n.scope]).sort(),[
+  ['CSJCOA26-101','despacho'],['PCSJA26-12615','nacional']
+ ]);
+ const byScope=Object.fromEntries(overlap.notices.map(n=>[n.scope,n]));
+ assert.notEqual(byScope.despacho.source,byScope.nacional.source);
+ assert.match(byScope.nacional.note,/medida provisional/);
+ assert.doesNotMatch(byScope.despacho.note,/medida provisional/);
+ assert.equal(overlap.due_on,undefined);
+ for(const officeCode of [j11,j12]){
+  assert.deepEqual(consultDay(officeCode,'2026-11-17').notices.map(n=>[n.act,n.effect]),[
+   ['PCSJA26-12616','terminacion_de_suspension']
+  ]);
+ }
+ assert.deepEqual(consultDay(j11,'2026-11-18').notices.map(n=>n.act),['CSJCOA26-101']);
+ assert.deepEqual(consultDay(j12,'2026-11-18').notices,[]);
+});
+
 test('rechaza entradas ambiguas y no expone el catálogo a mutación desde la consulta',()=>{
  assert.throws(()=>consult({officeCode:'Soledad',from:'2026-09-15',to:'2026-09-18'}),/código oficial/);
  assert.throws(()=>consult({from:'2026-02-30',to:'2026-03-01'}),/intervalo válido/);
