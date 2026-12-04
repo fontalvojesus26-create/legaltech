@@ -10,6 +10,17 @@ export function readStaffLink(search,hash){
  return {requestId,tokenHash};
 }
 
+export function readPastedStaffLink(value,siteOrigin){
+ let url;
+ try{url=new URL(typeof value==='string'&&value.length<=1600?value.trim():'');}
+ catch{throw Error('Pega el enlace completo que recibiste por correo.');}
+ if(url.protocol!=='https:'||url.origin!==siteOrigin||url.username||url.password||url.pathname!=='/activar-equipo.html')
+  throw Error('El enlace no pertenece a este portal de activación.');
+ if([...url.searchParams.keys()].join(',')!=='request'||[...new URLSearchParams(url.hash.slice(1)).keys()].join(',')!=='token_hash')
+  throw Error('Pega el enlace completo, incluido el tramo final.');
+ return readStaffLink(url.search,url.hash);
+}
+
 export function createStaffOnboarding(rawConfig,fetchFn=fetch){
  const config=verifyRemoteConfig(rawConfig);
  let session=null,requestId=null,profile=null,factor=null,passwordSaved=false,verified=false,finished=false;

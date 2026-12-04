@@ -1,4 +1,4 @@
-import {createStaffOnboarding,readStaffLink}from '/staff-onboarding.mjs';
+import {createStaffOnboarding,readStaffLink,readPastedStaffLink}from '/staff-onboarding.mjs';
 const $=id=>document.getElementById(id);
 let flow,link,busy=false;
 function notice(value,error=false){$('st-notice').textContent=value;$('st-notice').className=error?'error':'success';}
@@ -14,19 +14,33 @@ async function work(fn){
   for(const control of document.querySelectorAll('input,button'))control.disabled=false;
  }
 }
+try{link=readStaffLink(location.search,location.hash);}catch{}
+history.replaceState(null,'',location.pathname);
+const pasteForm=$('st-paste-form'),pasteField=$('st-paste');
 try{
- link=readStaffLink(location.search,location.hash);
- history.replaceState(null,'',location.pathname);
  const response=await fetch('/public-config.json',{cache:'no-store'});
  if(!response.ok)throw Error('No está disponible la configuración del acceso.');
  flow=createStaffOnboarding(await response.json());
- $('st-verify').disabled=false;
-}catch(error){history.replaceState(null,'',location.pathname);notice(error.message,true);}
-$('st-verify').onclick=()=>work(async()=>{
- const profile=await flow.verifyLink(link);link=null;
- $('st-identity').textContent=profile.display_name+' · '+profile.email;
- step('password');notice('Cuenta verificada.');
-});
+ if(!link){pasteForm.hidden=false;$('st-verify').hidden=true;}
+ $('st-verify').disabled=!link;$('st-paste-submit').disabled=false;
+}catch(error){notice(error.message,true);}
+async function verifyInvitation(){
+ try{
+  const profile=await flow.verifyLink(link);link=null;pasteField.value='';
+  $('st-identity').textContent=profile.display_name+' · '+profile.email;
+  step('password');notice('Cuenta verificada.');
+ }catch(error){link=null;pasteField.value='';pasteForm.hidden=false;$('st-verify').hidden=true;throw error;}
+}
+$('st-verify').onclick=()=>work(verifyInvitation);
+pasteForm.onsubmit=event=>{
+ event.preventDefault();
+ if(!flow)return;
+ work(async()=>{
+  const pasted=pasteField.value;pasteField.value='';
+  link=readPastedStaffLink(pasted,location.origin);
+  await verifyInvitation();
+ });
+};
 $('st-password-form').onsubmit=event=>{
  event.preventDefault();
  work(async()=>{

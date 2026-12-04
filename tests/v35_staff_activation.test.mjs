@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createStaffInviteHandler}from '../supabase/functions/lt35-staff-invite/handler.mjs';
-import {createStaffOnboarding,readStaffLink}from '../src/staff-onboarding.mjs';
+import {createStaffOnboarding,readStaffLink,readPastedStaffLink}from '../src/staff-onboarding.mjs';
 const id='95000000-0000-4000-8000-000000000001',user='95000000-0000-4000-8000-000000000002';
 const firm='95000000-0000-4000-8000-000000000003',lease='95000000-0000-4000-8000-000000000004',factor='95000000-0000-4000-8000-000000000005';
 const email='administrador-ficticio@example.invalid',origin='https://lex777-piloto-20261029.yimisfontalvo12.chatgpt.site';
@@ -60,4 +60,11 @@ test('activación: exige contraseña y MFA antes de finalizar y usa la identidad
  const finish=calls.find(c=>c.uri.endsWith('/lt35_staff_self')&&JSON.parse(c.options.body).p_action==='finish');
  assert.equal(finish.options.headers.Authorization,'Bearer verified-aal2');
  assert.equal(JSON.parse(finish.options.body).p_request_id,id);
+});
+
+test('activación: pega un enlace privado completo si el inicio de sesión pierde el fragmento',()=>{
+ const token='Q'.repeat(43), valid=origin+'/activar-equipo.html?request='+id+'#token_hash='+token;
+ assert.deepEqual(readPastedStaffLink('  '+valid+'  ',origin),{requestId:id,tokenHash:token});
+ for(const value of [valid.split('#')[0],valid.replace('https:','http:'),valid.replace(origin,'https://attacker.example'),valid.replace('activar-equipo','index'),valid+'&token_hash='+token,valid.replace('#','&extra=x#')])
+  assert.throws(()=>readPastedStaffLink(value,origin));
 });
