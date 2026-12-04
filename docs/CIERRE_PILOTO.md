@@ -32,6 +32,8 @@ Antes de la primera instalación la base debe estar vacía. En una reanudación 
 
 ## Acceso privado para la ronda
 
+Consultar el [plan de alojamiento y pruebas desde los dispositivos](ACCESO_PRIVADO_RONDA.md).
+
 Servir únicamente `publico/` detrás de un control de acceso en el alojamiento, además de las dos capas de la aplicación. Antes de distribuir el enlace, comprobar en un navegador sin sesión que la portada y cualquier URL directa del portal quedan detrás del control; luego comprobar el acceso previsto en un escritorio y un teléfono. No usar la mera falta de un enlace público como protección. No enviar invitaciones ni compartir cuentas de pruebas automatizadas. Entregar las cuentas a los participantes solo cuando el acceso privado y su audiencia estén confirmados.
 
 ## No avanzar ante un bloqueo
