@@ -257,7 +257,7 @@
 <label class="term-consent"><input class="check-input" id="tc-calendar" type="checkbox" required/> Cotejé la fecha de partida, el horario de lunes a viernes, la vacancia colectiva y los cierres aplicables; los adicionales están incluidos arriba.</label>
 <button type="submit">Calcular y explicar el resultado</button>
 </form>
-<details class="term-scope"><summary>Consultar avisos oficiales de cierre</summary>
+<details class="term-scope" id="tc-notices-panel" hidden><summary>Consultar avisos oficiales de cierre</summary>
 <form id="tc-notices-form">
 <p class="small muted">Muestra parcial. Consulta por código oficial del despacho e intervalo. Si lo dejas vacío, solo se muestran avisos nacionales de la muestra. No se modifica el cálculo ni se incorporan cierres automáticamente.</p>
 <label for="tc-notices-office">Código del despacho (12 dígitos, opcional)</label><input id="tc-notices-office" inputmode="numeric" maxlength="12" pattern="[0-9]{12}" autocomplete="off"/>

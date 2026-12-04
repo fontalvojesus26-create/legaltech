@@ -36,10 +36,12 @@ export function mountTermCalculator({getContext,notice,onApproved}){
   if(rows.some(c=>c.id===preferred))$('tc-case').value=preferred;
  }
  const noticeEffects={suspension_con_excepciones:'Suspensión con excepciones',cierre_fisico_sin_suspension:'Cierre físico sin suspensión',terminacion_de_suspension:'Terminación de la suspensión'};
- const noticesForm=$('tc-notices-form'),noticesBox=$('tc-notices-result');
- function clearNotices(){noticesForm.reset();noticesBox.replaceChildren();}
- noticesForm.addEventListener('input',()=>noticesBox.replaceChildren());
- noticesForm.onsubmit=e=>{
+ const noticesPanel=$('tc-notices-panel'),noticesForm=$('tc-notices-form'),noticesBox=$('tc-notices-result');
+ function clearNotices(){noticesForm?.reset();noticesBox?.replaceChildren();}
+ // Older registered shells intentionally have no notices markup; the calculator still mounts.
+ if(noticesPanel&&noticesForm&&noticesBox){
+  noticesForm.addEventListener('input',()=>noticesBox.replaceChildren());
+  noticesForm.onsubmit=e=>{
   e.preventDefault();if(!canUse())return;
   noticesBox.replaceChildren();
   try{
@@ -52,7 +54,9 @@ export function mountTermCalculator({getContext,notice,onApproved}){
    }
    noticesBox.append(list);
   }catch(error){noticesBox.append(node('p',error.message,'small error'));}
- };
+  };
+  noticesPanel.hidden=false;
+ }
  function clearInputs(){
   clearNotices();
   for(const id of ['tc-title','tc-court','tc-base','tc-days','tc-basis','tc-trigger','tc-calendar-note'])$(id).value='';

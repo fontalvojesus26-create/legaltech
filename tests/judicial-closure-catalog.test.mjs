@@ -46,6 +46,9 @@ test('el portal instala una consulta separada, con módulo servido y sin escritu
  const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
  const [html,client,build,server]=await Promise.all(['public/supabase.html','public/term-ui.js','scripts/build-portal.mjs','src/portal-server.mjs'].map(read));
  assert.match(html,/id="tc-notices-form"/);
+ assert.match(html,/id="tc-notices-panel" hidden/);
+ assert.match(client,/if\(noticesPanel&&noticesForm&&noticesBox\)/);
+ assert.match(client,/noticesForm\?\.reset/);
  assert.match(html,/id="tc-notices-result" aria-live="polite"/);
  assert.match(html,/No se modifica el cálculo ni se incorporan cierres automáticamente/);
  const block=client.slice(client.indexOf('noticesForm.onsubmit='),client.indexOf('function clearInputs()'));
@@ -53,4 +56,28 @@ test('el portal instala una consulta separada, con módulo servido y sin escritu
  assert.match(block,/findJudicialClosureNotices/);
  assert.doesNotMatch(block,/\b(?:fetch|call|storage|normalizeTermInput|addClosure)\b/);
  for(const text of [client,build,server])assert.ok(text.includes('judicial-closure-catalog.mjs'));
+});
+
+test('la calculadora se inicializa y se limpia con la portada anterior sin avisos',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const {runInNewContext}=await import('node:vm');
+ const source=(await readFile(new URL('../public/term-ui.js',import.meta.url),'utf8'))
+  .replace(/^import .*;\r?$/gm,'').replace('export function mountTermCalculator','function mountTermCalculator');
+ const elements=new Map();
+ function fakeNode(){return {hidden:false,value:'',addEventListener(){},replaceChildren(){},append(){},reset(){}};}
+ const document={
+  createElement:fakeNode,
+  getElementById(id){
+   if(id.startsWith('tc-notices-'))return null;
+   if(!elements.has(id))elements.set(id,fakeNode());
+   return elements.get(id);
+  }
+ };
+ document.getElementById('tc-profile').value='cgp';
+ const context={document,TERM_SOURCES:[],TERM_RULE:'cgp',CPACA_RULE:'cpa',CPACA_APPEAL_RULE:'a',
+  CPACA_BASIS:'',CPACA_SOURCES:[],CPACA_APPEAL_MODE:'a',CPACA_APPEAL_BASIS:'',CPACA_APPEAL_SOURCES:[]};
+ const mount=runInNewContext(source+'\nmountTermCalculator',context);
+ const view=mount({getContext:()=>({})});
+ assert.doesNotThrow(()=>{view.open();view.reset();});
+ assert.equal(document.getElementById('tc-body').hidden,true);
 });
