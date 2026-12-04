@@ -82,6 +82,17 @@ with sync_playwright() as pw:
         expect(page.locator('#workspace')).to_be_visible()
         expect(page.locator('#notice')).to_contain_text('Acceso verificado')
         assert calls.index('/rest/v1/rpc/lt21_enter_workspace') < calls.index('/rest/v1/lt6_cases'),calls
+        if viewport['width'] == 1280:  # El buscador rápido está oculto en la vista móvil.
+            search_launch=page.locator('#shell-search')
+            expect(search_launch).to_be_visible()
+            search_launch.focus()
+            page.keyboard.press('Enter')
+            search_dialog=page.get_by_role('dialog', name='Buscar expediente', exact=True)
+            expect(search_dialog).to_be_visible()
+            expect(search_dialog.get_by_role('searchbox', name='Nombre o especialidad')).to_be_focused()
+            page.keyboard.press('Escape')
+            expect(search_dialog).to_be_hidden()
+            expect(search_launch).to_be_focused()
         page.locator('#logout').click()
         expect(page.locator('#gate-form')).to_be_visible()
         expect(page.locator('#workspace')).to_have_count(0)
