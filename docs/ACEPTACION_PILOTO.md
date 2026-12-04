@@ -29,7 +29,7 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 | 19 | Buscar y filtrar expedientes | V | B busca un radicado con separadores, distingue dos expedientes importados, filtra por estado y abre el resultado. Secretaría solo ve el asignado. S conserva las coincidencias internas tras restaurar y excluye la otra firma. |
 | 20 | Editar ficha y volver a consultarla | V | B: administrador guarda y rectifica partes y cuantía de un expediente importado ficticio, cierra y reabre la ficha. S conserva dos versiones y la fila de origen intacta tras la restauración; las cuentas sin rol de administración no acceden a esta ficha. |
 | 21 | Cargar PDF y Word en el expediente | V | S conserva y descarga el PDF privado; B carga un DOCX desde el portal y comprueba los bytes de la descarga. |
-| 22 | Rechazar formato y límite de tamaño | P | B rechaza archivos vacíos, incompatibles o superiores a 5 MiB antes de crear una carga. S verifica el rechazo de metadatos y que un objeto de tamaño incongruente quede inaccesible y no pueda enlazarse. Falta comprobar que el proveedor alojado rechace el exceso al recibirlo. |
+| 22 | Rechazar formato y límite de tamaño | V | B rechaza archivos vacíos, incompatibles o superiores a 5 MiB. S valida los metadatos y bloquea objetos incongruentes. Supabase QA rechazó en recepción un archivo de 5.242.881 bytes y un CSV, sin guardar ninguno; se comprobó la descarga íntegra del control permitido. |
 | 23 | Clasificar documentos | V | S guarda cuatro clasificaciones en expedientes ficticios. |
 | 24 | Ver y descargar según rol | V | S compara documentos visibles y descarga archivos permitidos para cada perfil asignado. |
 | 25 | Corregir clasificación y conservar historia | V | B verifica el PDF e inscribe dos clasificaciones consecutivas con motivo y responsable. S confirma las dos versiones y la misma huella del PDF original tras restaurar; la clasificación no registra un cotejo jurídico. |
@@ -64,7 +64,7 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 - Commit de código: [`2cf209df371dba7d54cc7f85daf5f807604286a1`](https://github.com/fontalvojesus26-create/legaltech/commit/2cf209df371dba7d54cc7f85daf5f807604286a1). Se documenta aquí después de la prueba; la huella corresponde a ese commit, no a esta acta.
 - SHA-256 del paquete desconectado, generado dos veces: `1f1fe3bdc00d15e94b7b9dbadb1b81788682fd587bf8e3f0a97c51c38b013128`. El paquete no habilita producción.
 - Desde el commit exacto, a 1280 px y después de empaquetar: segundo inicio de sesión con carga lenta, TOTP, flujos de expedientes y restauración con datos ficticios. La misma versión de código también pasó la comprobación local a 390 px.
-- Resultado de esta matriz: **41 V, 8 P, 1 N**. Continúan pendientes la prueba en alojamiento, la aceptación por el despacho y la aprobación del piloto.
+- Resultado de esta matriz: **42 V, 7 P, 1 N**. Continúan pendientes el acceso privado para los dispositivos del despacho, su ronda de aceptación y la aprobación del piloto.
 
 ## Qué se verifica a continuación
 
