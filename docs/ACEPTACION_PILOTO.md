@@ -1,6 +1,6 @@
 # Acta de trabajo: aceptación técnica del piloto de 777 Legaltech
 
-Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta matriz no es una aprobación del equipo ni una autorización de lanzamiento. Describe el alcance de lo comprobado, no un porcentaje de preparación comercial.
+Corte: 4 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta matriz no es una aprobación del equipo ni una autorización de lanzamiento. Describe el alcance de lo comprobado, no un porcentaje de preparación comercial.
 
 **V:** verificado en el alcance que se indica. **P:** prueba parcial; falta la comprobación indicada. **N:** no acreditado todavía.
 
@@ -35,7 +35,7 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 | 25 | Corregir clasificación y conservar historia | V | B verifica el PDF e inscribe dos clasificaciones consecutivas con motivo y responsable. S confirma las dos versiones y la misma huella del PDF original tras restaurar; la clasificación no registra un cotejo jurídico. |
 | 26 | Registrar notificación y soporte | V | B: secretaría registra la notificación con un PDF del mismo expediente y clasificación, y descarga el soporte con SHA-256 coincidente. S rechaza documentos fuera del alcance o con la carga pendiente. |
 | 27 | Registrar audiencia y citación | V | B registra audiencia con hora, responsable y citación administrativa y comprueba la integridad de la descarga. |
-| 28 | Mostrar hora de Colombia | P | B presenta ambas fechas en hora de Bogotá, incluso al cambiar de mes. Falta repetir en los equipos de aceptación. |
+| 28 | Mostrar hora de Colombia | P | B presenta ambas fechas en hora de Bogotá, incluso al cambiar de mes. El acceso móvil administrativo no verificó este flujo; falta repetirlo en los equipos de aceptación. |
 | 29 | Reprogramar audiencia | V | B verifica nueva fecha, cancelación y reapertura del historial. S conserva versiones al restaurar; ver [criterio específico](ACEPTACION_AUDIENCIAS.md). |
 | 30 | Reconstruir cronología con soportes | V | B: secretaría y abogado consultan las actuaciones y su vínculo. S conserva el vínculo y el archivo privado con SHA-256 tras recuperar la base y Storage. |
 | 31 | Proponer término con origen, soporte y responsable | V | B: secretaría propone fecha base y vencimiento sin cálculo automático, enlaza la notificación, verifica el PDF y ve al abogado titular responsable. La revisión del abogado es separada. S conserva los vínculos tras restaurar. |
@@ -51,7 +51,7 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 | 41 | Verificar usuario y hora de acceso | V | B comprueba usuario, ambas capas, hora de Bogotá, filtro y CSV en UTC. S rechaza la consulta del abogado sin atribución administrativa. |
 | 42 | Registrar usuario, fecha y cambio crítico | V | B comprueba la bitácora de suspensión y reactivación de cuenta ficticia; S verifica autor, persona afectada, hora y motivo tras la restauración. |
 | 43 | Interrumpir carga y evitar un estado engañoso | V | B corta la carga de Word antes de llegar a Storage y después de que Storage guarda el objeto. El portal no confirma hasta recuperar, y crea una sola versión por archivo. |
-| 44 | Repetir en los equipos de la firma | P | B conecta Chrome de prueba en escritorio y en vistas móviles de 320 y 390 px. Faltan dispositivos y navegadores del equipo. |
+| 44 | Repetir en los equipos de la firma | P | B conecta Chrome de prueba en escritorio y en vistas móviles de 320 y 390 px. Se confirmó una entrada móvil real del administrador a ambas capas; faltan los flujos del equipo en sus dispositivos. |
 | 45 | Registrar defectos, prioridad y evidencia | P | El [registro técnico](REGISTRO_DEFECTOS_PILOTO.md) reúne los defectos, su prioridad y la comprobación pendiente en el equipo. Falta cerrar la ronda con el equipo. |
 | 46 | Resolver bloqueos y defectos de reserva | P | El [inventario de cierre](CIERRE_PILOTO.md) fija orden, responsables por función, evidencias y criterios de suspensión. Faltan la prueba alojada, la designación y el cierre de defectos por el equipo. |
 | 47 | Confirmar correcciones y regresiones | V | Candidato técnico identificado abajo: 214 pruebas automatizadas, dos paquetes idénticos y repetición del flujo conectado a servicios oficiales locales después de empaquetar. La ronda alojada no está incluida. |
@@ -59,12 +59,18 @@ Corte: 3 de diciembre de 2026. Entorno aislado y expedientes ficticios. Esta mat
 | 49 | Consolidar acta con evidencias y pendientes | P | Se preparó la [plantilla de acta](RONDA_ACEPTACION_EQUIPO.md#acta-de-la-ronda). Falta ejecutar la ronda y adjuntar sus resultados. |
 | 50 | Aprobar piloto y decidir el paso a etapa 2 | N | Sin aprobación ni autorización de uso con expedientes reales. |
 
-## Candidato técnico verificado
+## Línea de base técnica verificada
 
 - Commit de código: [`2cf209df371dba7d54cc7f85daf5f807604286a1`](https://github.com/fontalvojesus26-create/legaltech/commit/2cf209df371dba7d54cc7f85daf5f807604286a1). Se documenta aquí después de la prueba; la huella corresponde a ese commit, no a esta acta.
 - SHA-256 del paquete desconectado, generado dos veces: `1f1fe3bdc00d15e94b7b9dbadb1b81788682fd587bf8e3f0a97c51c38b013128`. El paquete no habilita producción.
 - Desde el commit exacto, a 1280 px y después de empaquetar: segundo inicio de sesión con carga lenta, TOTP, flujos de expedientes y restauración con datos ficticios. La misma versión de código también pasó la comprobación local a 390 px.
-- Resultado de esta matriz: **42 V, 7 P, 1 N**. Continúan pendientes el acceso privado para los dispositivos del despacho, su ronda de aceptación y la aprobación del piloto.
+- Resultado de esta matriz: **42 V, 7 P, 1 N**. El acceso privado ya existe y el administrador ingresó desde el móvil. Siguen pendientes la ronda del equipo y la aprobación del piloto.
+
+## Estado del entorno alojado y candidato siguiente
+
+- En QA sigue instalada la versión basada en `2cf209d`. El enlace privado y el ingreso móvil del administrador no sustituyen una prueba de agenda, permisos y documentos en los equipos del despacho.
+- El candidato [`0b433bc`](https://github.com/fontalvojesus26-create/legaltech/commit/0b433bc1b9d7a16260a04f26c20118ccbb8889fb) pasó 239 pruebas automatizadas y un ensayo de escritorio con servicios oficiales locales. La versión privada está guardada, pero no instalada; falta la aprobación del cambio de portada en QA. No comparar su resultado local con el del sitio actual como si fueran la misma versión.
+- En la próxima ronda registrar la versión realmente instalada, el dispositivo y el resultado de cada caso. No activar las cuentas pendientes ni enviar correos hasta que el despacho indique que se puede continuar.
 
 ## Qué se verifica a continuación
 
