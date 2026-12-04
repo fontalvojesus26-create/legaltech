@@ -1,6 +1,6 @@
 # Calendario por despacho: primera muestra verificada
 
-**Estado:** consulta de avisos disponible en la compilación local de la rama de pruebas, no instalada en el portal alojado ni conectada al cálculo que guarda vencimientos. El calendario base mantiene los festivos nacionales y la vacancia de los perfiles respectivos. Los cierres extraordinarios requieren revisar el despacho y la actuación: la ciudad o el distrito, por sí solos, no identifican a quién se aplica el acto.
+**Estado:** consulta de los avisos iniciales instalada en el piloto privado. Los ejemplos de Córdoba que figuran más abajo son evidencia verificada para la próxima actualización, aún no incorporada al programa. Ningún aviso modifica el cálculo que guarda vencimientos. El calendario base mantiene los festivos nacionales y la vacancia de los perfiles respectivos. Los cierres extraordinarios requieren revisar el despacho y la actuación: la ciudad o el distrito, por sí solos, no identifican a quién se aplica el acto.
 
 | Acto | Alcance de esta muestra | Qué puede mostrar el catálogo |
 |---|---|---|
@@ -17,4 +17,13 @@ Identificación: [directorio contencioso administrativo](https://www.ramajudicia
 - Mostrar avisos al preparar el término y permitir anotarlos como evidencia. Sin dato suficiente, indicar **cobertura parcial**; no declarar hábil un día por ausencia de un aviso. Una actuación exceptuada o con alcance incierto sigue en cotejo manual.
 - Al agregar cobertura o corregir un acto, no reescribir fechas aprobadas. Identificar posibles afectados y abrir una revisión trazable que retenga la fecha anterior. El abogado titular valida la aplicabilidad antes de cualquier cambio.
 
-La próxima ampliación empieza por los despachos que usa el equipo en Barranquilla y Soledad. Ni esta muestra ni el prototipo certifican la totalidad de Atlántico o de Colombia.
+## Ampliación verificada para integrar: Montería, Córdoba
+
+[Acuerdo CSJCOA26-101 del 12 de noviembre de 2026, arts. 1–3, p. 2](https://publicacionesprocesales.ramajudicial.gov.co/c/document_library/get_file?groupId=6098902&uuid=7f4ecdf2-33c3-1333-f368-b6985a7eb7f3#page=2). El Consejo Seccional autorizó cierres en fechas diferentes por traslado. El art. 3 excluye del cómputo el día de cierre del despacho correspondiente; no equivale a aplicar una suspensión a toda Montería.
+
+| Código oficial | Despacho | Fecha única del cierre local | Evidencia complementaria |
+|---|---|---|---|
+| `230013333012` | Juzgado 012 Administrativo Oral del Circuito de Montería | 13 de noviembre de 2026 | [Aviso del Juzgado 012, p. 1](https://publicacionesprocesales.ramajudicial.gov.co/c/document_library/get_file?groupId=6098902&uuid=193e21ef-2724-0cd6-39ff-42638b715ca8#page=1) |
+| `230013333011` | Juzgado 011 Administrativo Oral del Circuito de Montería | 18 de noviembre de 2026 | [Aviso del Juzgado 011, p. 1](https://publicacionesprocesales.ramajudicial.gov.co/c/document_library/get_file?groupId=6098902&uuid=9986df8a-e5e3-eb36-2d78-036be3da1fa9#page=1) |
+
+Pruebas de integración: el 18 debe devolver el aviso local solo para el Juzgado 011, no para el 012 u otro despacho. El 13 debe conservar la referencia local del 012 y la nacional por separado, sin contar la fecha dos veces. Las excepciones de un acto no se imputan al otro. En todos los casos verificar actuaciones y constancias específicas; no cambiar vencimientos ya aprobados. La cobertura sigue siendo parcial, sin certificar todo Atlántico, Córdoba o Colombia.
