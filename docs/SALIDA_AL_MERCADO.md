@@ -6,10 +6,23 @@ Consulta la [matriz de 50 pasos de aceptación](ACEPTACION_PILOTO.md) y el [guio
 
 | Puerta | Evidencia mínima | Estado inicial |
 |---|---|---|
-| 1. Piloto | Compilación limpia; acceso de dos capas; usuarios ficticios de abogado, auxiliar y secretaría; expediente completo con documentos, agenda, términos y continuidad; acta con defectos y responsable. | Pruebas con servicios oficiales de Supabase ejecutadas en local. Pendientes entorno alojado separado y aceptación del equipo. |
+| 1. Piloto | Compilación limpia; acceso de dos capas; usuarios ficticios de abogado, auxiliar y secretaría; expediente completo con documentos, agenda, términos y continuidad; acta con defectos y responsable. | Pruebas locales y portal aislado instalados. 42 de 50 pasos verificados; falta la aceptación del despacho. |
 | 2. Producción | Entorno separado, permisos comprobados por firma, expediente y clasificación, almacenamiento privado, recuperación de respaldo ensayada, bitácora y respuesta a incidentes. | Pendiente. |
 | 3. Operación limitada | Equipo entrenado, responsable de soporte, alta y retiro de usuarios, control de cambios, aprobación interna y registro de incidencias y recuperación. | Pendiente. |
 | 4. Lanzamiento comercial | Producto y condiciones comerciales definidos; contrato y tratamiento de datos revisados; incorporación y salida de una firma probadas; soporte, versiones y reversión documentados; aprobación expresa de lanzamiento. | Pendiente. |
+
+## Paso del piloto al programa original: lista de control
+
+**Cotejo en GitHub del 4 de diciembre de 2026.** `main` sigue en [`0d85c4b`](https://github.com/fontalvojesus26-create/legaltech/commit/0d85c4bd54db20acbdf526c13d17aec32a523291). El [candidato técnico instalado solo en QA](https://github.com/fontalvojesus26-create/legaltech/compare/0d85c4bd54db20acbdf526c13d17aec32a523291...0b433bc1b9d7a16260a04f26c20118ccbb8889fb) está 58 commits adelante, sin divergencia, con 87 archivos distintos. Esta comparación mide Git, **no** demuestra el estado de la base original ni autoriza fusionar o desplegar.
+
+| Orden | Control operativo | Cuándo detenerse |
+|---|---|---|
+| 1 | Identificar el commit y los paquetes en uso, el destino real y el historial aplicado. Contrastar cada versión con el registro del proveedor. | Si el historial no coincide o la versión activa es incierta, no fusionar, aplicar SQL ni adivinar el siguiente paso. |
+| 2 | Acordar ventana y responsable. Acreditar un mismo corte recuperable de la base y los archivos privados, con inventario, huellas y prueba de descarga tras restaurar. Conservar el paquete anterior. | Si solo hay respaldo de la base, o no se puede reproducir la recuperación, no iniciar el cambio. |
+| 3 | Revisar solo las siete migraciones incrementales v046–v052: audiencias, evidencia de actuaciones y términos, congruencia de almacenamiento, revisiones de términos, calendario y versión del asunto. Excluir el esquema limpio adaptado y la activación exclusiva de QA. | Si aparecen cambios no ensayados, una dependencia nueva o alteración de vencimientos históricos, detener y cotejar. |
+| 4 | En la ventana aprobada, verificar el paquete, los permisos desde cuentas propias de prueba, la descarga íntegra y la continuidad de audiencias y vencimientos. Registrar versión, hora de Bogotá y resultado antes de ampliar el acceso. | Ante mezcla de firmas, documento faltante o vencimiento alterado, no mantener ni ampliar el acceso. |
+
+**Reversión:** si falla solo la interfaz y se acredita compatibilidad con el estado efectivo de la base, restablecer el paquete anterior y repetir los controles. Si fallan migraciones, integridad o permisos, detener escrituras, conservar evidencias y seguir la [recuperación coordinada de base y archivos](OPERACION_Y_RECUPERACION.md); identificar y conciliar lo ingresado después del corte antes de reabrir. Volver a un commit no revierte datos. El ensayo incremental y la recuperación se completaron únicamente con datos ficticios en un entorno aislado, no en producción.
 
 ## Habilitar el entorno de pruebas
 
