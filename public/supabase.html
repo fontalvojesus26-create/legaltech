@@ -257,6 +257,14 @@
 <label class="term-consent"><input class="check-input" id="tc-calendar" type="checkbox" required/> Cotejé la fecha de partida, el horario de lunes a viernes, la vacancia colectiva y los cierres aplicables; los adicionales están incluidos arriba.</label>
 <button type="submit">Calcular y explicar el resultado</button>
 </form>
+<details class="term-scope"><summary>Consultar avisos oficiales de cierre</summary>
+<form id="tc-notices-form">
+<p class="small muted">Muestra parcial. Consulta por código oficial del despacho e intervalo. Si lo dejas vacío, solo se muestran avisos nacionales de la muestra. No se modifica el cálculo ni se incorporan cierres automáticamente.</p>
+<label for="tc-notices-office">Código del despacho (12 dígitos, opcional)</label><input id="tc-notices-office" inputmode="numeric" maxlength="12" pattern="[0-9]{12}" autocomplete="off"/>
+<div class="cols"><div><label for="tc-notices-from">Desde</label><input type="date" id="tc-notices-from" required/></div><div><label for="tc-notices-to">Hasta, inclusive</label><input type="date" id="tc-notices-to" required/></div></div>
+<button type="submit" class="secondary">Buscar avisos</button>
+</form><div id="tc-notices-result" aria-live="polite"></div>
+</details>
 <div id="tc-preview" class="term-result" aria-live="polite" hidden></div>
 <div class="section-heading"><div><h3>Propuestas del expediente</h3><p class="small muted">Guardar una propuesta no crea un término en la agenda.</p></div><button id="tc-refresh" type="button" class="secondary">Actualizar historial</button></div><div id="tc-history" class="list"></div><div class="row wrap"><button id="tc-prev" type="button" class="secondary">Anterior</button><span id="tc-page" class="small"></span><button id="tc-next" type="button" class="secondary">Siguiente</button></div>
 <div id="tc-detail" class="term-result" hidden></div>

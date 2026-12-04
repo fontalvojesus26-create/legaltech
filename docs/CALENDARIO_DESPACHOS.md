@@ -1,6 +1,6 @@
 # Calendario por despacho: primera muestra verificada
 
-**Estado:** catálogo de avisos en la rama de pruebas, no conectado al cálculo que guarda los vencimientos. El calendario base mantiene los festivos nacionales y la vacancia de los perfiles respectivos. Los cierres extraordinarios requieren revisar el despacho y la actuación: la ciudad o el distrito, por sí solos, no identifican a quién se aplica el acto.
+**Estado:** consulta de avisos disponible en la compilación local de la rama de pruebas, no instalada en el portal alojado ni conectada al cálculo que guarda vencimientos. El calendario base mantiene los festivos nacionales y la vacancia de los perfiles respectivos. Los cierres extraordinarios requieren revisar el despacho y la actuación: la ciudad o el distrito, por sí solos, no identifican a quién se aplica el acto.
 
 | Acto | Alcance de esta muestra | Qué puede mostrar el catálogo |
 |---|---|---|

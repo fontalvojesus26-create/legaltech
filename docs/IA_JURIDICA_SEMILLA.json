@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "cutoff": "2026-12-03",
+  "cutoff": "2026-12-04",
   "decisions": [
     {"court":"Corte Constitucional","room":"Sala Plena","key":"C-037/2000","date":"2000-01-26","docket":"D-2441","subject":"Jerarquía normativa y excepción de ilegalidad","version":"publica-oficial","url":"https://www.corteconstitucional.gov.co/relatoria/2000/C-037-00.htm","state":"metadata_verified"}
   ],
@@ -33,6 +33,50 @@
     {"title":"Lecciones de Derecho Disciplinario n.º 4","url":"https://iemp.gov.co/publicaciones/disciplinario/lecciones-de-derecho-disciplinario-no-4/","rights":"unverified","state":"catalog_only"},
     {"title":"Lecciones de Derecho Disciplinario n.º 5","url":"https://iemp.gov.co/publicaciones/disciplinario/lecciones-de-derecho-disciplinario-no-5/","rights":"unverified","state":"catalog_only"},
     {"title":"Lecciones de Derecho Disciplinario n.º 6","url":"https://iemp.gov.co/publicaciones/disciplinario/lecciones-de-derecho-disciplinario-no-6/","rights":"unverified","state":"catalog_only"},
-    {"title":"Lecciones de Derecho Disciplinario n.º 8","url":"https://iemp.gov.co/publicaciones/disciplinario/lecciones-de-derecho-disciplinario-no-8/","rights":"unverified","state":"catalog_only"}
+    {"title":"Lecciones de Derecho Disciplinario n.º 8","url":"https://iemp.gov.co/publicaciones/disciplinario/lecciones-de-derecho-disciplinario-no-8/","rights":"unverified","state":"catalog_only"},
+    {"title":"La prueba ilícita en el proceso disciplinario: doctrina de la PGN","author":"Francisco Javier Farfán Molina","year":2007,"url":"https://apps.procuraduria.gov.co/cgi-bin/koha/opac-detail.pl?biblionumber=20206","rights":"physical_catalog_no_reuse_verified","state":"catalog_only","isbn":"9789588295619"},
+    {"title":"Policía judicial disciplinaria","author":"Francisco Javier Farfán Molina","year":2005,"url":"https://apps.procuraduria.gov.co/cgi-bin/koha/opac-detail.pl?biblionumber=20226","rights":"physical_catalog_no_reuse_verified","state":"catalog_only"},
+    {"title":"Legalidad o tipicidad disciplinaria","author":"Carlos Arturo Moreno Orduz","year":2023,"url":"https://iemp.gov.co/wp-content/uploads/2024/03/2023-11.-La-tipicidad-dicisplinaria.-Noviembre-de-2022.pdf#page=2","rights":"prior_written_permission_required","state":"catalog_only"},
+    {"title":"Teoría de la sanción disciplinaria: una propuesta sobre el principio de proporcionalidad en el Derecho Disciplinario","author":"Gustavo Adolfo Castro Capera","year":2021,"url":"https://iemp.gov.co/publicaciones/disciplinario/teoria-del-la-sancion-disciplinaria/","rights":"preview_only_no_reuse_verified","state":"catalog_only","isbn":"9789587342901"},
+    {"title":"Derecho Disciplinario y Bien Jurídico","author":"José Adolfo Gonzales Pérez","year":2018,"url":"https://iemp.gov.co/publicaciones/disciplinario/derecho-disciplinario-y-bien-juridico/","rights":"summary_only_no_reuse_verified","state":"catalog_only"}
+  ],
+  "coverage_checks": [
+    {
+      "source": "Corte Constitucional · índice oficial v2k4-2t8s",
+      "metadata_url": "https://www.datos.gov.co/api/views/v2k4-2t8s.json",
+      "query_url": "https://www.datos.gov.co/resource/v2k4-2t8s.json",
+      "checked": "2026-12-04",
+      "query_select": "count(*) AS filas,count(distinct sentencia) AS ids,min(fecha_sentencia) AS minima,max(fecha_sentencia) AS maxima",
+      "query_where": "fecha_sentencia >= '2000-01-01T00:00:00' AND fecha_sentencia < '2026-12-05T00:00:00'",
+      "row_count": 24311,
+      "distinct_identifiers": 24311,
+      "earliest": "2000-01-12",
+      "latest": "2026-10-30",
+      "by_type": {
+        "T": 18022,
+        "C": 5713,
+        "SU": 576
+      },
+      "license_metadata": "CC_40_BY_SA",
+      "state": "inventory_measurement_not_ingested",
+      "examples_missing_from_index": [
+        {
+          "id": "T-358/26",
+          "date": "2026-11-03",
+          "url": "https://www.corteconstitucional.gov.co/relatoria/2026/T-358-26.htm"
+        },
+        {
+          "id": "T-362/26",
+          "date": "2026-11-09",
+          "url": "https://www.corteconstitucional.gov.co/relatoria/2026/T-362-26.htm"
+        }
+      ]
+    }
+  ],
+  "verified_program_plans": [
+    {"university":"Universidad del Norte","title":"Derecho","level":"pregrado","snies":"1271","location":"Barranquilla","source":"https://www.uninorte.edu.co/web/derecho","semesters":10,"bibliography":"not_located_on_public_plan"},
+    {"university":"Universidad del Norte","title":"Maestría en Derecho Civil y de Familia","level":"maestría","snies":"109966","location":"Área metropolitana de Barranquilla","source":"https://www.uninorte.edu.co/web/maestria-en-derecho-civil-y-de-familia","semesters":4,"credits":57,"bibliography":"not_located_on_public_plan"},
+    {"university":"Universidad Externado de Colombia","title":"Derecho","level":"pregrado","snies":"1112","location":"Bogotá","source":"https://www.uexternado.edu.co/wp-content/uploads/2024/04/Plan-de-estudios-web-23.05.24-2-1.pdf#page=1","semesters":10,"credits":178,"bibliography":"not_located_on_public_plan"},
+    {"university":"Universidad Externado de Colombia","title":"Maestría en Derecho Administrativo de profundización","level":"maestría","snies":"111164","location":"Bogotá","source":"https://www.uexternado.edu.co/programa/departamento-derecho-administrativo/maestria-en-derecho-administrativo-profundizacion/","credits":50,"bibliography":"course_materials_not_publicly_verified","duration_years":2}
   ]
 }

@@ -71,7 +71,7 @@ let onboarding=await readFile(path.join(root,'public/acceso-cliente.html'),'utf8
 let js=await readFile(path.join(root,'public/supabase-app.js'),'utf8');
 js=js.replace("fetch('/api/lt6-public-config'","fetch('/public-config.json'");
 await writeFile(path.join(dest,'supabase-app.js'),js);
-for(const name of ['case-profile.mjs','staff-onboarding.mjs','alert-center.mjs','term-calendar.mjs','client-onboarding.mjs','ui-icons.mjs','case-chat.mjs','portal-access.mjs','writing-workshop.mjs','case-assistant.mjs','marketing-contact.mjs','workspace-access.mjs','remote-client.mjs','deadline-board.mjs','legal-reference.mjs','agenda-calendar.mjs'])await copyFile(path.join(root,'src',name),path.join(dest,name));
+for(const name of ['case-profile.mjs','staff-onboarding.mjs','alert-center.mjs','term-calendar.mjs','judicial-closure-catalog.mjs','client-onboarding.mjs','ui-icons.mjs','case-chat.mjs','portal-access.mjs','writing-workshop.mjs','case-assistant.mjs','marketing-contact.mjs','workspace-access.mjs','remote-client.mjs','deadline-board.mjs','legal-reference.mjs','agenda-calendar.mjs'])await copyFile(path.join(root,'src',name),path.join(dest,name));
 const pinnedTarget=(await readFile(path.join(root,'src/portal-target.mjs'),'utf8'))
   .replace('portalProjectRef = productionProjectRef;',`portalProjectRef = '${targetRef}';`);
 if(!pinnedTarget.includes(`portalProjectRef = '${targetRef}';`))throw Error('No se pudo fijar el proyecto del portal');

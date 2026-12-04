@@ -1,3 +1,4 @@
+import {findJudicialClosureNotices}from '/judicial-closure-catalog.mjs';
 import {TERM_RULE,TERM_CALENDAR,TERM_SOURCES,CPACA_RULE,CPACA_BASIS,CPACA_SOURCES,CPACA_APPEAL_RULE,CPACA_APPEAL_MODE,CPACA_APPEAL_BASIS,CPACA_APPEAL_SOURCES,normalizeTermInput}from '/term-calendar.mjs';
 const states={proposed:'Propuesta pendiente',approved:'Aprobada e incorporada',cancelled:'Propuesta descartada'};
 const date=v=>new Intl.DateTimeFormat('es-CO',{dateStyle:'short',timeStyle:'short',timeZone:'America/Bogota'}).format(new Date(v));
@@ -34,7 +35,26 @@ export function mountTermCalculator({getContext,notice,onApproved}){
   for(const c of rows){const option=node('option',c.title);option.value=c.id;$('tc-case').append(option);}
   if(rows.some(c=>c.id===preferred))$('tc-case').value=preferred;
  }
+ const noticeEffects={suspension_con_excepciones:'Suspensión con excepciones',cierre_fisico_sin_suspension:'Cierre físico sin suspensión',terminacion_de_suspension:'Terminación de la suspensión'};
+ const noticesForm=$('tc-notices-form'),noticesBox=$('tc-notices-result');
+ function clearNotices(){noticesForm.reset();noticesBox.replaceChildren();}
+ noticesForm.addEventListener('input',()=>noticesBox.replaceChildren());
+ noticesForm.onsubmit=e=>{
+  e.preventDefault();if(!canUse())return;
+  noticesBox.replaceChildren();
+  try{
+   const found=findJudicialClosureNotices({officeCode:$('tc-notices-office').value.trim()||null,from:$('tc-notices-from').value,to:$('tc-notices-to').value});
+   noticesBox.append(node('p','Cobertura parcial · Requiere cotejo jurídico. '+found.warning,'small warning'));
+   if(!found.notices.length){noticesBox.append(node('p','No hay coincidencias en esta muestra. Consulta el acuerdo o la constancia del despacho.','small'));return;}
+   const list=node('ul');
+   for(const n of found.notices){
+    const item=node('li');item.append(link(n.act,n.source),document.createTextNode(' · '+noticeEffects[n.effect]+' · '+n.from+(n.from===n.to?'':' a '+n.to)+'. '+n.note));list.append(item);
+   }
+   noticesBox.append(list);
+  }catch(error){noticesBox.append(node('p',error.message,'small error'));}
+ };
  function clearInputs(){
+  clearNotices();
   for(const id of ['tc-title','tc-court','tc-base','tc-days','tc-basis','tc-trigger','tc-calendar-note'])$(id).value='';
   $('tc-scope').checked=false;$('tc-calendar').checked=false;$('tc-closures').replaceChildren();profile();
  }
@@ -67,5 +87,5 @@ export function mountTermCalculator({getContext,notice,onApproved}){
   $('tc-profile').value=Object.keys(profiles).find(key=>profiles[key].rule===p.params.rule_version)||'cgp';clearInputs();cases(p.case_id);
   if($('tc-case').value!==p.case_id){const option=node('option',getContext().cases.find(c=>c.id===p.case_id)?.title||'Expediente autorizado');option.value=p.case_id;$('tc-case').append(option);$('tc-case').value=p.case_id;}
   page=0;$('tc-body').hidden=false;$('tc-permission').hidden=true;clearPreview();showProposal(p);await history(check);
- });},open(){const allowed=canUse();$('tc-permission').hidden=allowed;$('tc-body').hidden=!allowed;if(!allowed)return;const old=$('tc-case').value;profile();cases(old);if($('tc-case').value!==old){clearPreview();$('tc-detail').hidden=true;selected=null;}work(history);},reset(){epoch++;busy=false;page=0;selected=null;clearPreview();$('tc-form').reset();for(const id of ['tc-closures','tc-history','tc-case','tc-detail'])$(id).replaceChildren();$('tc-detail').hidden=true;profile();}};
+ });},open(){const allowed=canUse();$('tc-permission').hidden=allowed;$('tc-body').hidden=!allowed;if(!allowed)return;const old=$('tc-case').value;profile();cases(old);if($('tc-case').value!==old){clearPreview();clearNotices();$('tc-detail').hidden=true;selected=null;}work(history);},reset(){epoch++;busy=false;page=0;selected=null;clearPreview();clearNotices();$('tc-form').reset();for(const id of ['tc-closures','tc-history','tc-case','tc-detail'])$(id).replaceChildren();$('tc-detail').hidden=true;profile();}};
 }

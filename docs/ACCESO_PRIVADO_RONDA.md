@@ -10,6 +10,10 @@
 
 Fuentes de producto: [Cloudflare Access para Workers](https://developers.cloudflare.com/workers/configuration/cloudflare-access/), [alta de Zero Trust](https://developers.cloudflare.com/learning-paths/secure-internet-traffic/initial-setup/create-zero-trust-org/), [protección de despliegues de Vercel](https://vercel.com/docs/deployment-protection), [alcance del plan Hobby](https://vercel.com/docs/plans/hobby). Confirmar las condiciones en la cuenta concreta antes de activar nada.
 
+## Verificación de cuentas disponibles
+
+La conexión de Vercel no mostró un proyecto Legaltech ni permitió verificar el plan comercial. El próximo paso es verificar el plan ya contratado, sin iniciar prueba ni compra. Si existe, comprobar todas las rutas de un proyecto vacío antes de subir el paquete. [GitHub Pages con publicación privada](https://docs.github.com/en/enterprise-cloud@latest/pages/getting-started-with-github-pages/about-privately-published-github-pages-sites) no es una opción para este repositorio personal: esa modalidad requiere un repositorio de organización en Enterprise Cloud. Una prueba privada solo para el dueño no reemplaza la ronda del equipo.
+
 ## Qué se entrega al alojamiento
 
 - Usar solo el archivo `publico/portal-qa.tar.gz` del candidato `2cf209df371dba7d54cc7f85daf5f807604286a1`, tras cotejar `SHA256SUMS`. Se verificaron 94 archivos, el mayor de 3.905.767 bytes. No contiene SQL, bases de datos ni claves privadas. No subir la raíz del repositorio, el archivo de control de la entrega ni la carpeta `privado/`.

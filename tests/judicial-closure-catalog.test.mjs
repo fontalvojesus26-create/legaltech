@@ -40,3 +40,17 @@ test('rechaza entradas ambiguas y no expone el catálogo a mutación desde la co
  consult(opts).notices[0].act='modificado';
  assert.equal(consult(opts).notices[0].act,'CSJATA26-232');
 });
+
+test('el portal instala una consulta separada, con módulo servido y sin escritura',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
+ const [html,client,build,server]=await Promise.all(['public/supabase.html','public/term-ui.js','scripts/build-portal.mjs','src/portal-server.mjs'].map(read));
+ assert.match(html,/id="tc-notices-form"/);
+ assert.match(html,/id="tc-notices-result" aria-live="polite"/);
+ assert.match(html,/No se modifica el cálculo ni se incorporan cierres automáticamente/);
+ const block=client.slice(client.indexOf('noticesForm.onsubmit='),client.indexOf('function clearInputs()'));
+ assert.match(block,/if\(!canUse\(\)\)return/);
+ assert.match(block,/findJudicialClosureNotices/);
+ assert.doesNotMatch(block,/\b(?:fetch|call|storage|normalizeTermInput|addClosure)\b/);
+ for(const text of [client,build,server])assert.ok(text.includes('judicial-closure-catalog.mjs'));
+});
