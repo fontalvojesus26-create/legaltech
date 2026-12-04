@@ -19,3 +19,15 @@ node tools/qa/verify-offboarding-fixture.mjs <carpeta-exclusiva-de-ensayo> <uuid
 El directorio de ensayo, local y bajo control del operador, contiene exactamente `manifiesto.json` y la carpeta `documentos/`. El manifiesto tiene `schema: 1`, `synthetic: true`, `firmId` y `cases`. Cada expediente contiene `id`, `firmId` y `documents`; cada documento, `id`, `firmId`, `caseId`, `size` y `sha256`. El archivo se llama `documentos/<id>.bin`, y su contenido ficticio comienza por `777-LEGALTECH-ENSAYO` seguido de un salto de línea. El tamaño y la huella son de todos sus bytes, incluida la marca.
 
 El verificador es local y no importa, exporta, comparte ni elimina datos. Detecta faltantes y extras, cruces en los identificadores declarados, enlaces y bytes que difieren de la huella consignada. **No autentica el origen del manifiesto ni acredita que un archivo marcado como ficticio carezca de datos reales.** Úsalo exclusivamente con materiales inventados creados para el ensayo. Tampoco valida que se hayan seleccionado todos los expedientes: esa conciliación parte de un inventario independiente. La prueba de extremo a extremo exige todavía generar y abrir la entrega desde un entorno alojado aislado y repetir la revocación y la comprobación de la firma que permanece.
+
+## Ensayo de integridad y completitud por separado
+
+En un ensayo local del 4 de diciembre de 2026, una fuente ficticia independiente del manifiesto tuvo dos firmas. Para la firma A se autorizaron tres expedientes (uno sin anexos) y tres archivos. Se confrontaron por separado los expedientes mediante `(firma, expediente)` y los anexos mediante `(firma, expediente, documento, tamaño, SHA-256)`. La firma B y su archivo no se incluyeron ni cambiaron.
+
+| Paquete ficticio | Integridad interna | Conciliación con fuente independiente | Decisión |
+|---|---|---|---|
+| Completo | Válida: 3 expedientes y 3 anexos | Sin faltantes o extras | Aceptado solo para el ensayo |
+| Sin el expediente que no tiene anexos | Válida internamente | Falta 1 expediente | No entregar |
+| Sin uno de los anexos autorizados | Válida internamente | Falta 1 anexo | No entregar |
+
+Para repetir el control, fija el alcance y el corte con un inventario de solo lectura **antes** de preparar el paquete. No obtengas el inventario de la misma lista que se está comprobando. Una entrega no se acredita si las huellas internas coinciden pero falta un expediente o un documento autorizado. Registra conteos en el acta sin incluir nombres ni contenidos sensibles. Este ensayo no demuestra que la exportación, la recepción o la revocación funcionen en el servicio alojado.
