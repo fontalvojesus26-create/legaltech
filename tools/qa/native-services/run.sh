@@ -162,6 +162,12 @@ for i in $(seq 1 70); do
 done
 test -s "$run/fixture.json" || { echo 'No se produjo el expediente del ensayo'; exit 8; }
 
+if test "${LEGALTECH_SYNTHETIC_ROSTER:-0}" = 1; then
+  # Both additional checks use only the disposable services started above.
+  node "$script_dir/verify-synthetic-staff.mjs"
+  node "$script_dir/verify-synthetic-clients.mjs"
+fi
+
 if test "${LEGALTECH_NATIVE_BROWSER:-0}" = 1; then
   mkdir "$run/portal" "$run/browser-cache"
   git -C "$repo" archive HEAD public src scripts package.json | tar -xf - -C "$run/portal"
