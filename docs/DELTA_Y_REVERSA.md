@@ -17,6 +17,12 @@
 | v051 | Calendario v2; se conserva v1 y no se reescriben plazos guardados. | La app antigua puede pedir v1 cuando las reglas activas exigen v2. No volver a activar el calendario viejo por conveniencia. |
 | v052 | Rectificación controlada del título y su historial, sin sustituir el acto fuente. | La interfaz anterior puede no mostrar el historial o no permitir el flujo correcto. |
 
+## Ensayo incremental ya ejecutado, fuera de producción
+
+Con PostgreSQL oficial 17.11 local se instalaron las 45 migraciones de partida con las adaptaciones documentadas para el entorno aislado. Se documentó un expediente, una actuación y un término ficticios. Se aplicaron en orden v046–v052 y se recompuso el estado de partida en otro servidor PostgreSQL local a partir del corte anterior a la actualización. La proyección del expediente, la actuación, el término y el calendario anterior coincidió antes, después y en la restauración. Tras actualizar, la regla activa rechazó solicitar v1 para un cálculo nuevo; la prueba v2 cambió su propuesta sin reescribir la fecha ya guardada.
+
+El ensayo incremental no acredita compatibilidad del navegador anterior, restauración de binarios privados, historial real de producción ni recuperación del servicio público. La evidencia previa de recuperación de binarios se obtuvo en un ensayo aislado separado.
+
 ## Orden, verificación y responsables
 
 1. **Coordinación del despacho:** fijar objetivo, ventana, versión exacta, responsable técnico, abogado de aceptación y autoridad de reapertura. Exigir ronda en dispositivos habituales, acta y cierre de defectos bloqueantes. Cualquier cambio al artefacto exige volver a verificar huella y casos afectados.

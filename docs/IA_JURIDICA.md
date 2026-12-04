@@ -1,6 +1,6 @@
 # IA jurídica y biblioteca de 777 Legaltech
 
-**Primera entrega: catálogo de fuentes y ficha jurisprudencial verificable. No hay entrenamiento iniciado ni corpus completo.** El [catálogo semilla](IA_JURIDICA_SEMILLA.json) reúne referencias públicas, una ficha inicial, una medición del índice y cuatro mallas verificadas. No está conectado al portal ni a la base de producción.
+**Primera entrega: catálogo de fuentes y ficha jurisprudencial verificable. No hay entrenamiento iniciado ni corpus completo.** El [catálogo semilla](IA_JURIDICA_SEMILLA.json) reúne referencias públicas, una ficha inicial, una medición del índice y ocho planes publicados y verificados como documentos. No está conectado al portal ni a la base de producción.
 
 ## Decisión de diseño
 
@@ -26,7 +26,9 @@ La muestra compara las diez primeras instituciones de [SCImago 2026, Derecho en 
 
 Arrancar por disciplinario, administrativo, responsabilidad estatal, constitucional/tutela, penal general, probatorio, penal militar y policial y seguridad social/CASUR. Extender a civil, familia, comercial, laboral, tributario, ambiental, internacional y las demás ramas halladas en las mallas de pregrado, especialización, maestría y doctorado. Fuentes iniciales: [IEMP](https://iemp.gov.co/publicaciones/disciplinario/), [Externado](https://publicaciones.uexternado.edu.co/acceso-abierto.html) y [Rosario](https://editorial.urosario.edu.co/acceso-abierto/libros-acceso-abierto.html). Distinguir bibliografía atribuida a un programa de lecturas recomendadas por la firma.
 
-Se verificaron pregrado y una maestría de [Uninorte](https://www.uninorte.edu.co/web/derecho) y del [Externado](https://www.uexternado.edu.co/programa/derecho/derecho/). Los planes enlazados en el catálogo no acreditan una bibliografía pública por asignatura. Cinco fichas nuevas de prueba, policía judicial, tipicidad, sanción y bien jurídico quedan como referencias sin ingesta de texto.
+Se verificaron pregrado y una maestría de [Uninorte](https://www.uninorte.edu.co/web/derecho) y del [Externado](https://www.uexternado.edu.co/programa/derecho/derecho/). Se sumaron cuatro planes oficiales de [Javeriana](https://www.javeriana.edu.co/carrera-derecho) y [Rosario](https://urosario.edu.co/jurisprudencia-derecho), con niveles y sedes separados. La malla de Derecho de Javeriana Bogotá está identificada como edición 2021; no se verificó su aplicación a cohortes actuales. Los planes enlazados no acreditan una bibliografía pública por asignatura. Cinco fichas nuevas de prueba, policía judicial, tipicidad, sanción y bien jurídico quedan como referencias sin ingesta de texto.
+
+El conciliador compara metadatos públicos de la Corte por identificador y señala faltantes, duplicados y discrepancias. No descarga sentencias ni convierte filas del índice en citas al texto original. El evaluador de doctrina separa búsqueda y entrenamiento; sin revisión jurídica auténtica aplicable a la edición, huella y propósito, el texto queda fuera. Ambos módulos están en pruebas, no conectados a un servicio de ingesta.
 
 ## Criterio de entrega
 

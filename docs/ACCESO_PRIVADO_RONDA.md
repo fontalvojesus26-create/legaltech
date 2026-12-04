@@ -12,7 +12,7 @@ Fuentes de producto: [Cloudflare Access para Workers](https://developers.cloudfl
 
 ## Verificación de cuentas disponibles
 
-La conexión de Vercel no mostró un proyecto Legaltech ni permitió verificar el plan comercial. El próximo paso es verificar el plan ya contratado, sin iniciar prueba ni compra. Si existe, comprobar todas las rutas de un proyecto vacío antes de subir el paquete. [GitHub Pages con publicación privada](https://docs.github.com/en/enterprise-cloud@latest/pages/getting-started-with-github-pages/about-privately-published-github-pages-sites) no es una opción para este repositorio personal: esa modalidad requiere un repositorio de organización en Enterprise Cloud. Una prueba privada solo para el dueño no reemplaza la ronda del equipo.
+La cuenta conectada de Vercel declara Hobby y no mostró un proyecto Legaltech. El plan comercial de su equipo no se pudo verificar: no usar la cuenta Hobby ni activar una prueba. La opción siguiente es un alojamiento o VPN privada que el despacho ya tenga autorizada. Antes de subir el paquete, comprobar todas las rutas sobre una instalación vacía. [GitHub Pages con publicación privada](https://docs.github.com/en/enterprise-cloud@latest/pages/getting-started-with-github-pages/about-privately-published-github-pages-sites) no es una opción para este repositorio personal: esa modalidad requiere un repositorio de organización en Enterprise Cloud. Una prueba privada solo para el dueño no reemplaza la ronda del equipo.
 
 ## Qué se entrega al alojamiento
 
