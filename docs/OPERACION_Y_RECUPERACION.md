@@ -101,6 +101,23 @@ Para ensayar sin cambiar el plan, preparar un **paquete lógico de datos fictici
 
 Este ensayo alojado necesita permisos de lectura de los objetos y un destino de recuperación separado del sitio en uso. Si solo existe acceso al inventario, registrar ese límite: una lista de archivos no contiene sus bytes. No sobrescribir el piloto activo ni usar producción como destino de prueba.
 
+## Acta de aceptación de la recuperación alojada
+
+**Precontrol de QA, 4 de diciembre de 2026 a las 7:32 p. m. Bogotá.** Una consulta de solo lectura concilió dos expedientes, cinco registros documentales y cinco objetos vigentes. Sin diferencias de tamaño, objetos faltantes o huérfanos, duplicados de rutas vigentes, huellas de formato inválido ni desajustes de firma entre cliente, expediente y documento. Los cuatro depósitos estaban privados; los demás no tenían objetos vigentes. No se leyeron archivos ni se produjo un respaldo. Este corte sirve para decidir si se puede preparar el ensayo, no para aprobarlo: repetir la consulta en el corte real de la copia.
+
+Completar esta acta en el canal restringido del equipo. No incluir correos, rutas de objetos, credenciales ni contenido de expedientes en GitHub, capturas o informes de seguimiento.
+
+| Control | Registro que debe quedar en el acta |
+|---|---|
+| Origen y destino | Operador, versión, origen QA y destino autorizado, vacío y distinto de QA y producción. Evidencia de que el ámbito contiene únicamente datos ficticios. Si falta un destino separado, no se importa. |
+| Corte verificable | Hora Bogotá y UTC, control de escrituras para mantener coherencia y recuentos de clientes, expedientes y objetos en el mismo corte. Si el origen cambia durante la copia, reconciliar y repetir el corte antes de aprobar. |
+| Datos y archivos | Copias separadas, con lista explícita de datos de aplicación permitidos y manifiesto privado con tamaño y SHA-256 calculado sobre cada archivo. Excluir la base de Auth, sesiones, credenciales y registros de acceso de personas. |
+| Recuperación | Instalar el candidato exacto, recrear cuentas de prueba con TOTP y restablecer relaciones con las identidades ficticias del destino, sin reutilizar sesiones. Comparar filas y relaciones y cotejar los cinco binarios restaurados contra el manifiesto de origen. |
+| Permisos y tiempos | Registrar un acceso permitido y otro denegado para expedientes y archivos entre las dos firmas ficticias; cada actor opera con su rol. Medir la antigüedad del corte y el tiempo hasta terminar las verificaciones, por separado del tiempo de reapertura. |
+| Aprobación | Responsable y revisor, con hora y evidencia; estados posibles: pendiente, rechazado o aprobado. Una diferencia de huella, archivo faltante, error de permisos o medición ausente impide marcar el ensayo como aprobado. |
+
+**Estado:** pendiente de destino autorizado y de cotejo de archivos restaurados. Los conteos no prueban que los bytes sean recuperables. Una aceptación futura cubrirá solo los datos de prueba de la aplicación y no restaurará la plataforma alojada ni autorizará producción.
+
 ## Ejercicio de mesa de privacidad: alerta sin confirmación de entrega
 
 **Escenario ficticio para la primera ronda operativa.** La firma A informa que una notificación podría describir un documento de la firma B. No se sabe si el mensaje se envió ni si permitió acceso. No se reproduce el supuesto defecto ni se descarga contenido de la otra firma. El coordinador entrega solo los datos inventados del ejercicio; la respuesta no implica que haya ocurrido un incidente en Legaltech.
